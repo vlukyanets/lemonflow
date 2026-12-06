@@ -23,8 +23,10 @@ comments (`TRK-6`, `DAY-4`, ...) refer to it. Never copy the spec into the repo.
 | --- | --- |
 | Domain tests | `./gradlew :domain:test` |
 | One test class | `./gradlew :domain:test --tests 'io.github.vlukyanets.lemonflow.domain.schedule.ScheduleEngineTest'` |
-| Debug APK | `./gradlew :app:assembleDebug` |
+| Debug APKs, one per ABI | `./gradlew :app:assembleDebug` |
+| Release APKs (R8, unsigned) | `./gradlew :app:assembleRelease` - R8 errors show only at runtime: try a release build on a device after adding a dependency that uses reflection or JNI |
 | **Full check** | `./gradlew :domain:test :app:assembleDebug :app:lintDebug` |
+| Device tests (DB, Keystore, repositories) | `./gradlew :app:connectedDebugAndroidTest` - only on an emulator (none is set up now; ask before creating one), never on the owner's phone: it uninstalls the app afterwards and wipes its data |
 
 A task isn't finished until the full check passes.
 
@@ -34,8 +36,11 @@ A task isn't finished until the full check passes.
   merged manifest).
 - **Licensing**: the project is dual-licensed `Apache-2.0 OR MIT` (see `README.md`). Every
   dependency, font and asset must allow that: permissive licenses only (Apache-2.0, MIT,
-  BSD, ISC, ...), no GPL/LGPL/AGPL. The bundled font is Roboto (Apache-2.0). Ask before
-  adding anything under another license (OFL, CC, ...).
+  BSD, ISC, ...), no GPL/LGPL/AGPL. Ask before adding anything under another license (OFL, CC,
+  ...). The one exception so far: the OpenDyslexic font (OFL-1.1, owner-approved), an optional
+  UI font in `res/font/`. Its files stay byte-for-byte as released (a modified font may not use
+  the reserved name "OpenDyslexic"); its copyright and license text are in
+  `app/aboutlibraries/licenses/ofl-1.1.json`, shown on the licenses screen. No other font.
 - **Third-party notices**: the AboutLibraries plugin generates the in-app licenses screen
   at build time, offline, and fails the build on a license outside the allow-list in
   `app/build.gradle.kts`. A new dependency whose POM lacks a license name or whose license
@@ -57,6 +62,10 @@ A task isn't finished until the full check passes.
 
 Code, comments, docs and commit messages in English, plain ASCII punctuation (`-`, `->`,
 `...`), except user-facing copy that needs other characters.
+
+User-facing strings live in `res/values/strings.xml` (English) and are translated in
+`values-ru/` and `values-uk/`: every new string goes into all three (lint fails on a missing
+translation), plurals with the `one`/`few`/`many`/`other` forms there.
 
 ## Git
 
