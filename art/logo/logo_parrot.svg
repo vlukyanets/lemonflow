@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="256" height="256" viewBox="0 0 256 256">
+<defs>
+<!-- ветка -->
+<path id="br" d="M66 226C120 222 180 218 262 210"/>
+<path id="tw" d="M82 225C76 214 70 206 60 200"/>
+<path id="lf" d="M60 200C56 184 42 176 32 176C32 190 44 200 60 200Z"/>
+<!-- голова -->
+<circle id="hd" cx="140" cy="78" r="36"/>
+<!-- тело -->
+<path id="bd" d="M112 96C94 130 98 190 126 212C144 224 170 214 181 186C193 155 187 118 166 100Z"/>
+<!-- хвост -->
+<path id="tl" d="M114 194C126 204 138 208 148 205L109 263C103 271 89 269 90 259Z"/>
+<!-- клюв -->
+<path id="bu" d="M167 63C183 60 194 71 191 90C187 87 181 86 170 88Z"/>
+<path id="bl" d="M170 88C177 87 183 90 184 95C180 100 173 100 167 96Z"/>
+<!-- щека -->
+<path id="bb" d="M143 89C152 83 169 89 175 100C180 114 169 126 154 124C142 121 137 102 143 89Z"/>
+<!-- крыло -->
+<path id="wg" d="M108 106C92 126 90 172 106 206C114 220 131 226 142 221C152 189 152 140 141 107C132 101 117 100 108 106Z"/>
+<clipPath id="wc"><use xlink:href="#wg"/></clipPath>
+<clipPath id="hc"><use xlink:href="#hd"/></clipPath>
+</defs>
+<g transform="translate(-14.89 -19.16) scale(.9494)">
+<!-- ветка -->
+<g fill="none" stroke="#0e0e43" stroke-linecap="round"><use xlink:href="#br" stroke-width="34"/><use xlink:href="#tw" stroke-width="26"/></g>
+<use xlink:href="#lf" fill="#0e0e43" stroke="#0e0e43" stroke-width="20" stroke-linejoin="round"/>
+<use xlink:href="#lf" fill="#9fdcae"/>
+<g fill="none" stroke="#c9a07a" stroke-linecap="round"><use xlink:href="#br" stroke-width="14"/><use xlink:href="#tw" stroke-width="6"/></g>
+<!-- лимон-часы -->
+<g fill="#0e0e43" stroke="#0e0e43" stroke-width="20" stroke-linejoin="round"><path d="M237 128C242 112 258 106 270 110C266 124 252 130 237 128Z"/><path d="M226 136V128a5 5 0 0 1 5 -5h2a5 5 0 0 1 5 5V136Z"/><circle cx="232" cy="166" r="32"/></g>
+<path d="M237 128C242 112 258 106 270 110C266 124 252 130 237 128Z" fill="#9fdcae"/>
+<path d="M241 126C249 120 257 116 264 113" fill="none" stroke="#0e0e43" stroke-width="4.5" stroke-linecap="round"/>
+<path d="M226 136V128a5 5 0 0 1 5 -5h2a5 5 0 0 1 5 5V136Z" fill="#ffc928"/>
+<circle cx="232" cy="166" r="32" fill="#ffc928"/>
+<circle cx="232" cy="166" r="25" fill="#fffbe0" stroke="#0e0e43" stroke-width="4"/>
+<path fill="#ffe45c" d="M233.3 162.2L233.3 145.5A20.5 20.5 0 0 1 241.1 147.6L232.8 162.1ZM235.0 163.4L243.4 148.9A20.5 20.5 0 0 1 249.1 154.6L234.6 163.0ZM235.9 165.2L250.4 156.9A20.5 20.5 0 0 1 252.5 164.7L235.8 164.7ZM235.8 167.3L252.5 167.3A20.5 20.5 0 0 1 250.4 175.1L235.9 166.8ZM234.6 169.0L249.1 177.4A20.5 20.5 0 0 1 243.4 183.1L235.0 168.6ZM232.8 169.9L241.1 184.4A20.5 20.5 0 0 1 233.3 186.5L233.3 169.8ZM230.7 169.8L230.7 186.5A20.5 20.5 0 0 1 222.9 184.4L231.2 169.9ZM229.0 168.6L220.6 183.1A20.5 20.5 0 0 1 214.9 177.4L229.4 169.0ZM228.1 166.8L213.6 175.1A20.5 20.5 0 0 1 211.5 167.3L228.2 167.3ZM228.2 164.7L211.5 164.7A20.5 20.5 0 0 1 213.6 156.9L228.1 165.2ZM229.4 163.0L214.9 154.6A20.5 20.5 0 0 1 220.6 148.9L229.0 163.4ZM231.2 162.1L222.9 147.6A20.5 20.5 0 0 1 230.7 145.5L230.7 162.2Z"/>
+<path d="M223.0 159.7L232 166L243.7 151.0" fill="none" stroke="#0e0e43" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M223.0 159.7L232 166L243.7 151.0" fill="none" stroke="#2fbf6a" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="232" cy="166" r="2.6" fill="#fffbe0"/>
+<!-- контур -->
+<g fill="#0e0e43" stroke="#0e0e43" stroke-width="20" stroke-linejoin="round"><use xlink:href="#tl"/><use xlink:href="#bd"/><use xlink:href="#hd"/><use xlink:href="#bu"/><use xlink:href="#bl"/><use xlink:href="#bb"/><use xlink:href="#wg"/></g>
+<!-- хвост -->
+<use xlink:href="#tl" fill="#3fae5a"/>
+<!-- тело -->
+<g fill="#ffe02e"><use xlink:href="#bd"/><use xlink:href="#hd"/></g>
+<!-- красная лобная полоса -->
+<path clip-path="url(#hc)" d="M146 81C149 71 158 62 169 59L172 86C163 85 155 87 147 90C145 87 145 84 146 81Z" fill="#e2263c"/>
+<!-- щека -->
+<use xlink:href="#bb" fill="#ffeee6"/>
+<!-- крыло -->
+<use xlink:href="#wg" fill="#c6e84f"/>
+<g clip-path="url(#wc)">
+<path fill="#3a9a4f" d="M98 114a7 7 0 0 0 14 0ZM114 114a7 7 0 0 0 14 0ZM130 114a7 7 0 0 0 14 0ZM146 114a7 7 0 0 0 14 0ZM90 132a7 7 0 0 0 14 0ZM106 132a7 7 0 0 0 14 0ZM122 132a7 7 0 0 0 14 0ZM138 132a7 7 0 0 0 14 0ZM98 150a7 7 0 0 0 14 0ZM114 150a7 7 0 0 0 14 0ZM130 150a7 7 0 0 0 14 0ZM146 150a7 7 0 0 0 14 0ZM90 168a7 7 0 0 0 14 0ZM106 168a7 7 0 0 0 14 0ZM122 168a7 7 0 0 0 14 0ZM138 168a7 7 0 0 0 14 0Z"/>
+<path fill="#3fae5a" d="M138 146C156 156 156 184 147 198C133 190 130 164 138 146ZM84 186C108 182 134 190 156 200V240H84Z"/>
+<path d="M84 186C108 182 134 190 156 200" fill="none" stroke="#0e0e43" stroke-width="4.5" stroke-linecap="round"/>
+</g>
+<!-- клюв -->
+<g fill="#f2e8d8"><use xlink:href="#bu"/><use xlink:href="#bl"/></g>
+<!-- глаз -->
+<circle cx="146" cy="69" r="7" fill="#0e0e43"/>
+<circle cx="148.6" cy="66.4" r="2.4" fill="#fff"/>
+<!-- линии -->
+<path d="M170 88C170 80 168 70 167 63M170 88C177 87 182 89 185 94M54 195C46 189 40 183 36 179" fill="none" stroke="#0e0e43" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+</svg>

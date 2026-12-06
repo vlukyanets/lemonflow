@@ -1,0 +1,12 @@
+{
+  "uniqueId": "org.opendyslexic:opendyslexic",
+  "name": "OpenDyslexic",
+  "description": "Typeface for readers with dyslexia, bundled unmodified in res/font (Regular, Bold).",
+  "website": "https://opendyslexic.org",
+  "developers": [
+    {
+      "name": "Abbie Gonzalez"
+    }
+  ],
+  "licenses": ["OFL-1.1"]
+}

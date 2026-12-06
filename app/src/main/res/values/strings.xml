@@ -1,6 +1,518 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">LemonFlow</string>
+    <!-- Translations: values-ru, values-uk. A new string goes into all three. -->
+    <string name="app_name" translatable="false">LemonFlow</string>
     <string name="licenses_title">Open-source licenses</string>
+    <string name="licenses_hint">The libraries LemonFlow uses and their licenses</string>
+    <string name="about_title">About</string>
+    <string name="about_version">Version %1$s</string>
+    <string name="about_tagline">An offline workday planner. Your data stays on this device, encrypted.</string>
+    <string name="source_code">Source code</string>
+    <string name="app_license">License</string>
+    <string name="app_license_text">Apache-2.0 or MIT, at your choice</string>
+    <string name="copyright" translatable="false">© 2026 Valentyn Lukianets</string>
     <string name="navigate_back">Back</string>
+
+    <!-- Common -->
+    <string name="ok">OK</string>
+    <string name="cancel">Cancel</string>
+    <string name="save">Save</string>
+    <string name="create">Create</string>
+    <string name="edit">Edit</string>
+    <string name="rename">Rename</string>
+    <string name="delete">Delete</string>
+    <string name="remove">Remove</string>
+    <string name="archive">Archive</string>
+    <string name="unarchive">Unarchive</string>
+    <string name="more">More</string>
+    <!-- Screen reader labels of a row's buttons, naming the row's item. -->
+    <string name="more_for">More for %1$s</string>
+    <string name="start_item">Start %1$s</string>
+    <string name="pause_item">Pause %1$s</string>
+    <string name="done_item">Done: %1$s</string>
+    <string name="add_named">Add %1$s</string>
+    <string name="name">Name</string>
+    <string name="title">Title</string>
+    <string name="title_optional">Title (optional)</string>
+    <string name="duration_min">%1$d min</string>
+    <string name="duration_s">%1$d s</string>
+    <string name="duration_h">%1$d h</string>
+    <string name="duration_h_min">%1$d h %2$d min</string>
+
+    <!-- Day -->
+    <string name="today">Today</string>
+    <string name="tomorrow">Tomorrow</string>
+    <string name="add_to_day">Add from catalog</string>
+    <string name="day_empty">Nothing planned yet. Tap + to add items from the catalog.</string>
+    <string name="day_closed">This day is closed</string>
+    <string name="closes_at">Closes at %1$s</string>
+    <string name="doesnt_fit">Doesn\'t fit: %1$s</string>
+    <string name="free_time">Free: %1$s</string>
+    <string name="fits_of">Doesn\'t fit: fits %1$s of %2$s</string>
+    <string name="estimate_used_up">Estimate used up</string>
+    <string name="estimate_usually">Usually takes %1$s</string>
+    <string name="estimate_use">Use</string>
+    <string name="over_by">Over by %1$s</string>
+    <string name="no_estimate">No estimate</string>
+    <string name="tracked_of">%1$d of %2$s</string>
+    <string name="elapsed_of">%1$s of %2$s</string>
+    <string name="of_planned">of %1$s planned</string>
+    <string name="since">since %1$s</string>
+    <string name="returned">Returned</string>
+    <string name="reorder">Drag to reorder</string>
+    <string name="section_background">Background</string>
+    <string name="section_checklist">Checklist</string>
+    <string name="section_suggested">Suggested</string>
+    <string name="start">Start</string>
+    <string name="pause">Pause</string>
+    <string name="stop">Stop</string>
+    <string name="done">Done</string>
+    <string name="interruption">Interruption</string>
+    <string name="end_interruption">End interruption</string>
+    <string name="paused_item">paused: %1$s</string>
+    <string name="resume_item">Resume %1$s</string>
+    <string name="unplanned_work">Unplanned work</string>
+    <string name="nothing_running">Nothing running</string>
+    <string name="should_be_ready">Should be ready</string>
+    <string name="ends_at">Ends at %1$s</string>
+    <string name="edit_time">Time and buffers</string>
+    <string name="edit_time_hint">For this day only; the catalog item stays as it is.</string>
+    <string name="planned_minutes">Planned minutes</string>
+    <string name="buffer_before">Buffer before</string>
+    <string name="buffer_after">Buffer after</string>
+    <string name="fixed_time">Fixed time</string>
+    <string name="fixed_time_hint">From: laid out at this time, other items flow around it. To: done by this time. Both: the window is the estimate.</string>
+    <string name="time_from">From</string>
+    <string name="time_to">To</string>
+    <string name="window_length">Window: %1$s</string>
+    <string name="by_time">by %1$s</string>
+    <string name="misses_deadline">misses %1$s by %2$s</string>
+    <string name="unplanned_times_hint">From: if you started earlier; whatever was running stops then. To: when you mean to finish; the schedule goes on after it.</string>
+    <string name="error_start_future">The start can\'t be in the future.</string>
+    <string name="error_start_outside">The start must be within today.</string>
+    <string name="clear">Clear</string>
+    <string name="late_by">late by %1$s</string>
+    <string name="move_to_top">Move to top</string>
+    <string name="move_to_bottom">Move to bottom</string>
+    <string name="move_to_tomorrow">Move to tomorrow</string>
+    <string name="move_to_today">Move to today</string>
+    <string name="catalog_empty_hint">The catalog is empty. Type a title above to add an item right away, or set up areas and projects in the catalog.</string>
+    <!-- CAT-11, quick add -->
+    <string name="search_or_create">Search or type a new item</string>
+    <string name="quick_add_create">Create “%1$s”</string>
+    <string name="quick_add_hint">A new one-off item in Unsorted, added to this day</string>
+    <string name="unsorted_name">Unsorted</string>
+    <!-- CAT-12, a text or link shared from another app -->
+    <string name="share_title">Add to LemonFlow</string>
+    <string name="share_hint">A new one-off item in Unsorted.</string>
+    <string name="share_attached_link">Link to attach: %1$s</string>
+    <string name="share_attached_text">Text to attach: %1$s</string>
+    <string name="share_catalog_only">Catalog only</string>
+    <string name="share_add">Add</string>
+    <!-- CAT-13 -->
+    <string name="upcoming_title">Upcoming</string>
+    <string name="upcoming_empty">No items dated tomorrow or later.</string>
+    <!-- Sticky notification, a running item past its estimate -->
+    <string name="sticky_estimate_used_up">estimate used up</string>
+    <string name="sticky_over_by">over by %1$s</string>
+    <!-- Launcher shortcuts (long press on the app icon) -->
+    <string name="shortcut_quick_add">Quick add</string>
+    <string name="shortcut_quick_add_long">Quick add to today</string>
+    <string name="on_this_day">Added</string>
+    <string name="due">Due</string>
+    <string name="message_moved">Moved to %1$s</string>
+    <string name="message_already_on_day">Already on this day</string>
+    <string name="message_refused">This item can\'t be planned</string>
+    <string name="message_failed">Something went wrong</string>
+    <string name="message_undo_closed">The day has closed, so this can\'t be undone</string>
+    <string name="message_removed">Removed from the day</string>
+    <string name="message_done">Marked done</string>
+    <string name="message_entry_deleted">Entry deleted</string>
+    <string name="undo">Undo</string>
+
+    <!-- Time entries -->
+    <string name="add_entry">Add time entry</string>
+    <string name="new_entry">New time entry</string>
+    <string name="edit_entry">Time entry</string>
+    <string name="entry_kind_planned">Planned item</string>
+    <string name="entry_item">Item</string>
+    <string name="entry_from">From %1$s</string>
+    <string name="entry_to">To %1$s</string>
+    <string name="entry_start_title">Started at</string>
+    <string name="entry_end_title">Ended at</string>
+    <string name="project">Project</string>
+    <string name="no_project">No project</string>
+    <string name="error_entry_empty">The end must be after the start.</string>
+    <string name="error_entry_future">The end can\'t be in the future.</string>
+    <string name="error_entry_overlap">Overlaps another entry: %1$s</string>
+    <string name="error_entry_outside">An item\'s entry must start within its day.</string>
+
+    <!-- Sticky notification -->
+    <string name="channel_sticky">Current day</string>
+    <string name="channel_sticky_description">The one silent notification with what runs now and what is next.</string>
+    <string name="resume">Resume</string>
+    <string name="sticky_paused">Paused: %1$s</string>
+    <string name="sticky_next_at">next: %1$s at %2$s</string>
+    <string name="sticky_next">next: %1$s</string>
+    <string name="sticky_next_title_at">Next: %1$s at %2$s</string>
+    <string name="sticky_next_title">Next: %1$s</string>
+    <string name="sticky_doesnt_fit">doesn\'t fit: %1$s</string>
+    <string name="sticky_free">free %1$s</string>
+    <plurals name="sticky_left">
+        <item quantity="one">%1$d left</item>
+        <item quantity="other">%1$d left</item>
+    </plurals>
+    <string name="sticky_planned_out">Day planned out</string>
+    <string name="sticky_line_at" translatable="false">%1$s  %2$s</string>
+    <!-- Joins the details of one line: "09:00-09:30 · 30 min". -->
+    <string name="separator" translatable="false">" · "</string>
+    <string name="time_range" translatable="false">%1$s–%2$s</string>
+    <!-- A range still running: "09:00-..." -->
+    <string name="time_range_open" translatable="false">%1$s–…</string>
+    <string name="sticky_line_doesnt_fit">%1$s · doesn\'t fit</string>
+    <plurals name="sticky_more">
+        <item quantity="one">+%1$d more</item>
+        <item quantity="other">+%1$d more</item>
+    </plurals>
+    <string name="sticky_run_ends">%1$s ends at %2$s</string>
+    <string name="channel_reminders">Reminders</string>
+    <string name="channel_reminders_description">A ping shortly before an item with a fixed time starts.</string>
+    <string name="reminder_title">%1$s at %2$s</string>
+    <string name="reminder_in">Starts in %1$s</string>
+    <string name="reminder_now">Starts now</string>
+    <string name="sticky_run_ready">%1$s should be ready</string>
+
+    <!-- History -->
+    <string name="history_title">History</string>
+    <string name="previous_day">Previous day</string>
+    <string name="next_day">Next day</string>
+    <string name="pick_date">Pick a date</string>
+    <string name="section_plan">Plan</string>
+    <string name="history_empty">Nothing was planned or tracked on this day.</string>
+    <string name="history_hint">The plan of a past day can\'t change; time entries can still be added or corrected.</string>
+    <string name="not_done">Not done</string>
+
+    <!-- Catalog -->
+    <string name="catalog_title">Catalog</string>
+    <string name="catalog_start_hint">Start with an area (+ above), then add projects and items to it.</string>
+    <string name="new_area">New area</string>
+    <string name="new_project">New project</string>
+    <string name="new_subproject">New sub-project</string>
+    <string name="new_item">New item</string>
+    <string name="edit_item">Edit item</string>
+    <string name="move_up">Move up</string>
+    <string name="move_down">Move down</string>
+    <string name="move_to">Move to…</string>
+    <string name="catalog_show_active">Active only</string>
+    <string name="catalog_show_archived">Archive and done</string>
+    <string name="catalog_show_all">Everything, archive included</string>
+    <string name="catalog_archive_empty">Nothing is archived or done yet.</string>
+    <string name="message_archived_instead">The item has history, so it was archived</string>
+    <string name="message_cannot_move">A project can\'t move under itself</string>
+    <string name="kind">Kind</string>
+    <string name="kind_one_off">One-off</string>
+    <string name="kind_recurring">Recurring</string>
+    <string name="kind_time_box">Time box</string>
+    <string name="measure">Measure</string>
+    <string name="measure_duration">Duration</string>
+    <string name="measure_check">Yes / no</string>
+    <string name="attention_focus">Focus</string>
+    <string name="attention_background">Background</string>
+    <string name="attention_focus_hint">Takes your time; one at a time.</string>
+    <string name="attention_background_hint">Runs on its own once started, like laundry or a long build.</string>
+    <string name="default_minutes">Default minutes</string>
+    <string name="recurrence">Repeats</string>
+    <string name="recurrence_daily">Daily</string>
+    <string name="recurrence_weekdays">Weekdays</string>
+    <string name="recurrence_every_n">Every N days</string>
+    <string name="every_n_days">Every how many days</string>
+    <string name="notes">Notes</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="day_start">Day start</string>
+    <string name="day_start_hint">Plans are laid out from here until you start tracking. Applies to new plans.</string>
+    <string name="close_time">Day close</string>
+    <string name="close_time_hint">Unfinished items go back to the catalog. Applies to new plans.</string>
+    <string name="default_buffers">Default buffers for new items</string>
+    <string name="sticky_setting">\"Current day\" notification</string>
+    <string name="sticky_mode_persistent">Persistent</string>
+    <string name="sticky_mode_dismissible">Standard</string>
+    <string name="sticky_mode_off">Off</string>
+    <string name="sticky_mode_persistent_hint">Always shows what runs now and what is next; comes back at once when swiped away.</string>
+    <string name="sticky_mode_dismissible_hint">Shows what runs now and what is next; a swipe hides it until you open the app again.</string>
+    <string name="sticky_mode_off_hint">No notification. Reminders still come if they are on.</string>
+    <string name="sticky_detail">Items ahead</string>
+    <string name="sticky_detail_count">Count</string>
+    <string name="sticky_detail_list">List</string>
+    <string name="sticky_detail_hint">\"List\" shows the items ahead with their times when the notification is expanded.</string>
+    <string name="sticky_setting_blocked">Notifications for LemonFlow are blocked in system settings.</string>
+    <string name="open_system_settings">Open system settings</string>
+    <string name="reminders_setting">Reminders</string>
+    <string name="reminders_setting_hint">A ping shortly before an item with a fixed time starts.</string>
+    <string name="day_summary_setting">Day summary</string>
+    <string name="day_summary_setting_hint">When a day closes, a quiet notification: how many items were done, how many went back to the catalog and how much was tracked.</string>
+    <string name="channel_day_summary">Day summary</string>
+    <string name="channel_day_summary_description">A quiet summary when a day closes.</string>
+    <string name="day_summary_title">Day summary: %1$s</string>
+    <string name="day_summary_public_title">Your day summary is ready</string>
+    <string name="day_summary_done">Done %1$d of %2$d</string>
+    <plurals name="day_summary_returned">
+        <item quantity="one">%d back in the catalog</item>
+        <item quantity="other">%d back in the catalog</item>
+    </plurals>
+    <string name="day_summary_tracked">tracked %1$s</string>
+    <string name="reminder_lead">Minutes before the start</string>
+    <string name="reminders_inexact">Reminders may come a few minutes late: exact alarms are not allowed for LemonFlow.</string>
+    <string name="reminders_allow_exact">Allow exact reminders</string>
+    <string name="hide_in_recents">Hide in recent apps</string>
+    <string name="hide_in_recents_hint">Recent apps show a blank card instead of your plans.</string>
+    <string name="theme">Theme</string>
+    <string name="theme_system">System</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="language">Language</string>
+    <string name="language_system">Same as the system</string>
+    <!-- Each language in its own words, the same in every translation. -->
+    <string name="language_en" translatable="false">English</string>
+    <string name="language_ru" translatable="false">Русский</string>
+    <string name="language_uk" translatable="false">Українська</string>
+
+    <!-- Fixed times for any item, dates, day summary -->
+    <string name="fixed_time_hint_check">A reminder comes before this time; late once it passes unticked.</string>
+    <string name="fixed_time_hint_background">A reminder to start it comes before this time.</string>
+    <string name="scheduled_date">Date</string>
+    <string name="scheduled_date_none">No date</string>
+    <string name="scheduled_date_hint">Suggested on this day, and after it until planned.</string>
+    <string name="set_date">Set date</string>
+    <string name="at_time">at %1$s</string>
+    <string name="start_next">Start next</string>
+    <string name="summary_today">Done %1$d of %2$d · tracked %3$s</string>
+    <string name="summary_tomorrow">Planned: %1$d · %2$s</string>
+    <string name="move_overflow_to_tomorrow">Move what doesn\'t fit to tomorrow</string>
+    <string name="message_moved_tomorrow">Moved to tomorrow</string>
+    <string name="message_template_applied">Added from the template</string>
+    <string name="message_template_saved">Template saved</string>
+    <string name="message_template_nothing">Nothing to add: the template\'s items are already on the day or can\'t be planned</string>
+    <string name="template_save">Save as template</string>
+    <string name="template_apply">Add from template…</string>
+    <string name="templates_title">Day templates</string>
+    <string name="templates_empty">No templates yet. Plan a day, then save it as a template from this menu.</string>
+    <plurals name="template_items">
+        <item quantity="one">%d item</item>
+        <item quantity="other">%d items</item>
+    </plurals>
+    <string name="template_delete_title">Delete the template?</string>
+    <string name="template_delete_text">The template \"%1$s\" will be deleted. Days already planned from it stay as they are.</string>
+    <string name="rename_named">Rename %1$s</string>
+    <string name="delete_named">Delete %1$s</string>
+
+    <!-- Confirmations and empty states -->
+    <string name="discard_changes_title">Discard changes?</string>
+    <string name="discard">Discard</string>
+    <string name="keep_editing">Keep editing</string>
+    <string name="delete_item_title">Delete \"%1$s\"?</string>
+    <string name="delete_item_text">If the item has never been planned, it is deleted permanently and can\'t be undone. If it has, it is archived instead, so past days still show it.</string>
+    <!-- CAT-6: deleting a project or an area with everything in it -->
+    <string name="delete_tree_contents">Deleted with it: %1$s.</string>
+    <!-- CAT-6, the last resort: deleting with all history -->
+    <string name="delete_with_history">With history…</string>
+    <string name="delete_history_title">Delete \"%1$s\" with its history?</string>
+    <plurals name="delete_history_text">
+        <item quantity="one">All its plannings and tracked time on %1$d day are deleted too, and so is unplanned work on the projects being deleted. Past days won\'t show any of it. This can\'t be undone.</item>
+        <item quantity="other">All its plannings and tracked time on %1$d days are deleted too, and so is unplanned work on the projects being deleted. Past days won\'t show any of it. This can\'t be undone.</item>
+    </plurals>
+    <string name="delete_with_history_confirm">Delete with history</string>
+    <string name="delete_tree_text">If nothing in it has history (an item that has been planned, or unplanned work on one of its projects), it is all deleted permanently and can\'t be undone. Otherwise nothing is deleted: it is archived instead, so past days still show it.</string>
+    <!-- BAK-7: full reset, the last row of Settings -->
+    <string name="reset_title">Reset the app</string>
+    <string name="reset_hint">Deletes all data and settings</string>
+    <string name="reset_confirm_title">Reset LemonFlow?</string>
+    <string name="reset_confirm_text">Everything in the app is deleted: the catalog, every day with its history, attachment copies and all settings. Files linked from the phone stay where they are. Make a backup first if you may want the data back.</string>
+    <string name="reset_continue">Continue</string>
+    <string name="reset_final_title">Delete everything?</string>
+    <string name="reset_final_text">This is the last step and can\'t be undone. The app closes when it is done and opens next time as if just installed.</string>
+    <string name="reset_delete_everything">Delete everything</string>
+    <string name="reset_failed">The system did not allow the reset; nothing was deleted.</string>
+    <string name="db_error_title">Your data can\'t be opened</string>
+    <string name="db_error_text">LemonFlow couldn\'t open its encrypted data. This can happen when the phone is low on storage or its security settings were reset. Free some space and try again. If it still fails, the data can\'t be read any more: delete everything to start over, then restore a backup if you have one.</string>
+    <string name="db_error_retry">Try again</string>
+    <plurals name="delete_count_projects">
+        <item quantity="one">%1$d project</item>
+        <item quantity="other">%1$d projects</item>
+    </plurals>
+    <plurals name="delete_count_items">
+        <item quantity="one">%1$d item</item>
+        <item quantity="other">%1$d items</item>
+    </plurals>
+    <string name="message_tree_archived_instead">It has history, so it was archived</string>
+    <string name="colour_n">Colour %1$d of %2$d</string>
+    <string name="day_empty_closed">Nothing was planned on this day.</string>
+    <string name="open_catalog">Open the catalog</string>
+
+    <!-- Backup (spec: Backup) -->
+    <string name="backup_title">Backup</string>
+    <string name="backup_export">Back up to a file</string>
+    <string name="backup_export_hint">All data, encrypted with a password you choose.</string>
+    <string name="backup_restore">Restore from a file</string>
+    <string name="backup_restore_hint">Replaces all data in the app with the backup\'s.</string>
+    <string name="backup_file_name" translatable="false">lemonflow-%1$s.lfbackup</string>
+    <string name="history_file_name" translatable="false">lemonflow-history-%1$s.csv</string>
+    <string name="history_export">Export history (CSV)</string>
+    <string name="history_export_hint">Every tracked entry as a table for a spreadsheet: date, times, minutes, kind, title, project and area. Not encrypted.</string>
+    <string name="history_exported">History exported</string>
+    <string name="csv_date">Date</string>
+    <string name="csv_start">Start</string>
+    <string name="csv_end">End</string>
+    <string name="csv_minutes">Minutes</string>
+    <string name="csv_kind">Kind</string>
+    <string name="csv_title">Title</string>
+    <string name="csv_project">Project</string>
+    <string name="csv_area">Area</string>
+    <string name="csv_kind_planned">Planned</string>
+    <string name="backup_password">Password</string>
+    <string name="backup_password_repeat">Repeat the password</string>
+    <string name="backup_password_short">At least 8 characters</string>
+    <string name="backup_password_mismatch">The passwords don\'t match</string>
+    <string name="backup_password_warning">Without this password the backup can\'t be restored, and the password itself can\'t be recovered.</string>
+    <string name="backup_continue">Continue</string>
+    <string name="backup_restore_warning">All current data will be replaced with the backup\'s. This can\'t be undone.</string>
+    <string name="backup_restore_confirm">Restore</string>
+    <string name="backup_working">Working…</string>
+    <string name="backup_saved">Backup saved</string>
+    <string name="backup_restored">Data restored</string>
+    <string name="backup_write_failed">Couldn\'t write the file</string>
+    <string name="backup_read_failed">Couldn\'t read the file</string>
+    <string name="backup_error_password">Wrong password, or the file is damaged</string>
+    <string name="backup_error_not_backup">This is not a LemonFlow backup</string>
+    <string name="backup_error_newer">This backup was made by a newer version of the app</string>
+    <string name="backup_error_schema">This backup was made by another version of the app and can\'t be restored here</string>
+    <string name="backup_error_damaged">This backup is damaged and can\'t be restored. Your data hasn\'t changed</string>
+    <string name="backup_file_name_plain" translatable="false">lemonflow-%1$s.json</string>
+    <string name="backup_password_empty_hint">Leave both fields empty to save without encryption.</string>
+    <string name="backup_plain_title">Save without a password?</string>
+    <string name="backup_plain_warning">The file won\'t be encrypted. Anyone who gets hold of it (in a cloud folder, on a USB drive, through another app) can read all your plans, items and history.</string>
+    <string name="backup_plain_confirm">Save unencrypted</string>
+    <string name="backup_back">Back</string>
+    <string name="backup_restore_plain">This backup isn\'t encrypted, so no password is needed.</string>
+
+    <!-- App lock -->
+    <string name="app_lock">App lock</string>
+    <string name="app_lock_hint">Ask for your fingerprint, face or screen lock when you open the app, and when you come back to it after a while away.</string>
+    <string name="app_lock_timeout">Lock again after</string>
+    <string name="app_lock_unavailable">Set up a screen lock in the phone\'s settings first.</string>
+    <string name="app_lock_turn_on">Turn on app lock</string>
+    <string name="app_lock_turn_off">Turn off app lock</string>
+    <string name="app_lock_prompt">Unlock LemonFlow</string>
+    <string name="app_lock_locked">LemonFlow is locked</string>
+    <string name="app_lock_unlock">Unlock</string>
+    <string name="app_lock_now">Lock now</string>
+    <string name="hide_in_recents_locked">Always on while App lock is on.</string>
+
+    <!-- Home screen widget -->
+    <string name="widget_description">What runs now or comes next, with Start, Pause and Done buttons.</string>
+    <string name="widget_preview_title">Next: Write the report</string>
+    <string name="widget_preview_text">3 left · free 1 h 20 min</string>
+
+    <!-- Attachments -->
+    <string name="attachments">Attachments</string>
+    <string name="attach">Attach</string>
+    <string name="attach_media">Photo or video</string>
+    <string name="attach_file">File</string>
+    <string name="attach_text">Text or link</string>
+    <string name="attach_from_library">Attached before</string>
+    <string name="attach_count">Attach (%1$d)</string>
+    <string name="detach_named">Detach %1$s</string>
+    <string name="attachment_adding">Attaching…</string>
+    <string name="attachment_add_failed">Couldn\'t attach it. Please try again.</string>
+    <string name="no_attachments">No attachments yet.</string>
+    <string name="attachment_unavailable_short">File not available</string>
+    <string name="has_attachments">Has attachments</string>
+    <string name="has_project_attachments">Its project has attachments</string>
+    <string name="attachment_title_optional">Title (optional)</string>
+    <string name="attachment_text_or_link">Text or link</string>
+    <string name="attachment_text_hint">A text that is just one web address is kept as a link. Addresses inside a text open with a tap.</string>
+    <string name="search">Search</string>
+    <string name="library_nothing">Nothing else to attach.</string>
+    <string name="attachments_of_project">From project %1$s</string>
+    <string name="copy_link">Copy link</string>
+    <string name="share">Share</string>
+    <string name="open_in_app">Open in another app</string>
+    <string name="open_link">Open link</string>
+    <string name="attachment_unavailable">The file can\'t be opened: it was deleted or moved on the phone, or the app lost access to it or its copy (as after restoring a backup on another phone). Attach it again.</string>
+    <string name="attachment_cant_show">This file can\'t be shown here. Try opening it in another app.</string>
+    <string name="attachment_delete_title">Delete the attachment?</string>
+    <string name="attachment_delete_text">It goes from every item and project it is attached to.</string>
+    <string name="no_app_to_open">No app on this phone can open it.</string>
+    <string name="attachments_settings_hint">What is attached, where it is used, cleanup</string>
+    <string name="attachments_library_hint">A file is linked where it is on the phone or copied into the app. Deleting an attachment deletes the app\'s copy but never the file on the phone. Unused ones are attached nowhere any more.</string>
+    <string name="delete_unused_count">Delete unused (%1$d)</string>
+    <string name="delete_all">Delete all</string>
+    <string name="filter_all">All</string>
+    <string name="filter_unused">Unused</string>
+    <string name="library_empty">Nothing attached yet.</string>
+    <string name="library_no_unused">Everything is in use.</string>
+    <string name="attachment_unused">unused</string>
+    <string name="delete_unused_title">Delete unused attachments?</string>
+    <string name="delete_unused_text">Attachments that no item or project uses any more are deleted, with the app\'s copies. Files on the phone stay.</string>
+    <string name="delete_all_title">Delete all attachments?</string>
+    <string name="delete_all_text">Every attachment is deleted and detached from all items and projects, with the app\'s copies; files on the phone stay. This can\'t be undone.</string>
+    <plurals name="attachments_deleted">
+        <item quantity="one">%1$d attachment deleted</item>
+        <item quantity="other">%1$d attachments deleted</item>
+    </plurals>
+    <plurals name="attachments_summary">
+        <item quantity="one">%1$d attachment</item>
+        <item quantity="other">%1$d attachments</item>
+    </plurals>
+    <plurals name="attachment_uses">
+        <item quantity="one">used in %1$d place</item>
+        <item quantity="other">used in %1$d places</item>
+    </plurals>
+    <string name="backup_files_hint">Attached files and the app\'s copies of them are not in the backup, only where they are: after a restore on this phone they open as before.</string>
+    <string name="attach_how_one">How to attach the file?</string>
+    <plurals name="attach_how">
+        <item quantity="one">How to attach %1$d file?</item>
+        <item quantity="other">How to attach %1$d files?</item>
+    </plurals>
+    <string name="storage_link">Link to the file on the phone</string>
+    <string name="storage_link_hint">Takes no space. If the file is deleted or moved, the attachment stops opening.</string>
+    <string name="storage_copy">Copy into the app</string>
+    <string name="storage_copy_hint">Takes as much space again, but stays whatever happens to the original.</string>
+    <string name="storage_ask">Ask each time</string>
+    <string name="remember_choice">Remember the choice</string>
+    <string name="remember_choice_hint">It can be changed in Settings, Attachments.</string>
+    <string name="attach_files_as">Attach files as</string>
+    <string name="copies_take">copies take %1$s</string>
+    <string name="attachment_copy_mark">copy in the app</string>
+
+    <string name="search_hint">Search everything</string>
+    <string name="search_clear">Clear</string>
+    <string name="search_scope">Searches areas, projects, items with their notes, and attached texts and links. Files are not searched.</string>
+    <string name="search_nothing">Nothing found.</string>
+    <string name="search_places">Areas and projects</string>
+    <string name="search_items">Items</string>
+    <string name="search_attachments">Texts and links</string>
+    <string name="search_used_in">In: %1$s</string>
+    <string name="search_unattached">Not attached anywhere</string>
+
+    <string name="delete_sure_title">Really delete \"%1$s\"?</string>
+    <string name="delete_sure_text">This is the last confirmation.</string>
+
+    <string name="settings_group_day">Day</string>
+    <string name="settings_group_notifications">Notifications</string>
+    <string name="settings_group_appearance">Appearance</string>
+    <string name="settings_group_privacy">Privacy</string>
+    <string name="settings_group_data">Data</string>
+    <string name="settings_group_app">App</string>
+
+    <string name="tab_plan">Plan</string>
+
+    <string name="sticky_public_title">Today\'s plan</string>
+    <string name="reminder_public_title">Something on the plan starts soon</string>
+
+    <string name="font">Font</string>
+    <string name="font_system">System</string>
+    <string name="font_open_dyslexic" translatable="false">OpenDyslexic</string>
+    <string name="font_hint">OpenDyslexic gives letters heavier bottoms, so they are harder to flip or mix up; some readers with dyslexia find it easier.</string>
 </resources>

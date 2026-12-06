@@ -12,9 +12,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import com.mikepenz.aboutlibraries.ui.compose.android.produceLibraries
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mikepenz.aboutlibraries.ui.compose.m3.LibrariesContainer
 import io.github.vlukyanets.lemonflow.R
+import io.github.vlukyanets.lemonflow.ui.appContainer
 
 /**
  * Third-party libraries and their full license texts, generated at build time into
@@ -24,7 +25,7 @@ import io.github.vlukyanets.lemonflow.R
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LicensesScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
-    val libraries by produceLibraries(R.raw.aboutlibraries)
+    val libraries by appContainer().licenses.collectAsStateWithLifecycle()
     Scaffold(
         modifier = modifier,
         topBar = {

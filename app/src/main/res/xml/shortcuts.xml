@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Launcher shortcuts (long press on the app icon). The actions are handled in ShortcutActivity,
+     which isn't exported: the launcher starts static shortcuts as this app. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="quick_add"
+        android:icon="@drawable/ic_shortcut_add"
+        android:shortcutShortLabel="@string/shortcut_quick_add"
+        android:shortcutLongLabel="@string/shortcut_quick_add_long">
+        <intent
+            android:action="io.github.vlukyanets.lemonflow.action.QUICK_ADD"
+            android:targetClass="io.github.vlukyanets.lemonflow.ShortcutActivity"
+            android:targetPackage="io.github.vlukyanets.lemonflow" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="start_next"
+        android:icon="@drawable/ic_shortcut_start"
+        android:shortcutShortLabel="@string/start_next"
+        android:shortcutLongLabel="@string/start_next">
+        <intent
+            android:action="io.github.vlukyanets.lemonflow.action.START_NEXT"
+            android:targetClass="io.github.vlukyanets.lemonflow.ShortcutActivity"
+            android:targetPackage="io.github.vlukyanets.lemonflow" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="interruption"
+        android:icon="@drawable/ic_shortcut_interruption"
+        android:shortcutShortLabel="@string/interruption"
+        android:shortcutLongLabel="@string/interruption">
+        <intent
+            android:action="io.github.vlukyanets.lemonflow.action.INTERRUPTION"
+            android:targetClass="io.github.vlukyanets.lemonflow.ShortcutActivity"
+            android:targetPackage="io.github.vlukyanets.lemonflow" />
+    </shortcut>
+</shortcuts>

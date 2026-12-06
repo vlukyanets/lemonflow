@@ -15,11 +15,28 @@ android {
         targetSdk = 37
         versionCode = 1
         versionName = "0.1.0"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            // R8: drops unused code (Compose, Material, ...) and resources. A missing keep rule only
+            // fails at runtime, so a release build is tried on a device before it ships.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+        }
+    }
+
+    // One APK per CPU architecture, each with only its own SQLCipher library. arm64 is nearly
+    // every phone since ~2017, armeabi-v7a older 32-bit ones, x86_64 emulators. Google Play
+    // would get an App Bundle instead.
+    splits {
+        abi {
+            isEnable = true
+            reset()
+            include("arm64-v8a", "armeabi-v7a", "x86_64")
+            isUniversalApk = false
         }
     }
 
@@ -30,6 +47,19 @@ android {
 
     buildFeatures {
         compose = true
+    }
+}
+
+// Each architecture's APK gets its own version code (versionCode * 10 + n), so an update never
+// offers a phone the APK of another architecture.
+val abiCodes = mapOf("armeabi-v7a" to 1, "arm64-v8a" to 2, "x86_64" to 3)
+androidComponents {
+    onVariants { variant ->
+        variant.outputs.forEach { output ->
+            val abi = output.filters.find { it.filterType == com.android.build.api.variant.FilterConfiguration.FilterType.ABI }?.identifier
+            val base = output.versionCode.orNull ?: return@forEach
+            abiCodes[abi]?.let { code -> output.versionCode.set(base * 10 + code) }
+        }
     }
 }
 
@@ -45,7 +75,11 @@ aboutLibraries {
         strictMode = com.mikepenz.aboutlibraries.plugin.StrictMode.FAIL
         allowedLicenses.addAll("Apache-2.0", "MIT", "BSD-2-Clause", "BSD-3-Clause", "ISC")
         // SQLCipher's POM names no license; its text (BSD-3-Clause) is in aboutlibraries/licenses.
-        allowedLicensesMap = mapOf("SQLCipher Community Edition License" to listOf("net.zetetic"))
+        // OFL-1.1 only for the OpenDyslexic font (owner's approval, 2026-12-04), bundled unmodified.
+        allowedLicensesMap = mapOf(
+            "SQLCipher Community Edition License" to listOf("net.zetetic"),
+            "OFL-1.1" to listOf("org.opendyslexic"),
+        )
     }
 }
 
@@ -72,4 +106,12 @@ dependencies {
     implementation(libs.androidx.sqlite)
 
     implementation(libs.aboutlibraries.compose.m3)
+    implementation(libs.lifecycle.viewmodel.compose)
+    implementation(libs.lifecycle.runtime.compose)
+    implementation(libs.lifecycle.viewmodel.navigation3)
+    implementation(libs.navigation3.ui)
+    implementation(libs.reorderable)
+
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.ext.junit)
 }

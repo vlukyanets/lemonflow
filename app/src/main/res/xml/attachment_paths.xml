@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only the copies of attached files (filesDir/attachments) can be shared, one granted URI at a time. -->
+<paths>
+    <files-path name="attachments" path="attachments/" />
+</paths>

@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.LemonFlow" parent="android:Theme.Material.Light.NoActionBar" />
+    <!-- Window colours match the Compose colour scheme's background (Material 3 baseline), so the
+         starting window and screen transitions don't flash a different colour. -->
+    <style name="Theme.LemonFlow" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/window_background</item>
+    </style>
 </resources>
