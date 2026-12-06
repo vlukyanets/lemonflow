@@ -38,4 +38,20 @@ class ProjectTreeTest {
     fun `path runs from the top-level project down`() {
         assertEquals(listOf(work, backend, api), tree.path(api))
     }
+
+    @Test
+    fun `deletion order puts every sub-project before its parent`() {
+        assertEquals(listOf(api, backend, work), tree.deletionOrder(listOf(work)))
+        assertEquals(listOf(api), tree.deletionOrder(listOf(api)))
+    }
+
+    @Test
+    fun `deletion order of several roots covers each subtree once`() {
+        val order = tree.deletionOrder(listOf(work, hobby, backend))
+
+        assertEquals(setOf(work, backend, api, hobby), order.toSet())
+        assertEquals(4, order.size)
+        assertTrue(order.indexOf(api) < order.indexOf(backend))
+        assertTrue(order.indexOf(backend) < order.indexOf(work))
+    }
 }

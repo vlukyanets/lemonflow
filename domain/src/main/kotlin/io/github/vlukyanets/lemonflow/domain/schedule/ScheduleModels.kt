@@ -11,6 +11,8 @@ data class SchedulableItem(
     val tracked: Duration,
     val bufferBefore: Duration,
     val bufferAfter: Duration,
+    /** FIX-1: when the item is meant to start; null for a flexible item. */
+    val fixedStart: Instant? = null,
 ) {
     val remaining: Duration get() = (planned - tracked).coerceAtLeast(Duration.ZERO)
 }
@@ -23,8 +25,11 @@ sealed interface FocusState {
     /** A planned item's timer is running. */
     data class RunningItem(val item: PlannedItemId) : FocusState
 
-    /** Unplanned work or an interruption is running; [paused] is the item it interrupted. */
-    data class RunningOther(val paused: PlannedItemId?) : FocusState
+    /**
+     * Unplanned work or an interruption is running; [paused] is the item it interrupted, [until]
+     * when the work is meant to end (TRK-7): nothing is laid out before it.
+     */
+    data class RunningOther(val paused: PlannedItemId?, val until: Instant? = null) : FocusState
 
     /**
      * Nothing is running; the last focus entry ended at [end].
@@ -46,11 +51,15 @@ data class ScheduleInput(
     val dayStart: Instant,
     /** The day's close instant: the horizon. */
     val close: Instant,
-    /** Timed focus items with status PLANNED, in the owner's order. */
+    /** Timed focus items with status PLANNED, in the owner's order (fixed items' places in it don't matter). */
     val items: List<SchedulableItem>,
     val focus: FocusState,
 )
 
+/**
+ * A stretch of time given to one item. An item split around a fixed one (FIX-3) has several
+ * slots, in time order; only its first can be [running].
+ */
 data class Slot(
     val item: PlannedItemId,
     val start: Instant,
@@ -58,12 +67,17 @@ data class Slot(
     val running: Boolean,
     /** Tracked time beyond the estimate; non-zero only for a running item over its estimate. */
     val overBy: Duration,
+    /** How far after its fixed time the item starts (FIX-5); zero for flexible items and later parts. */
+    val lateBy: Duration = Duration.ZERO,
 )
 
 data class OverflowEntry(
     val item: PlannedItemId,
     val remaining: Duration,
-    /** How much of [remaining] still fits before close; non-zero only for the item crossing it. */
+    /**
+     * How much of [remaining] still fits before close, counting parts laid out before a fixed
+     * item; non-zero only for the item crossing close.
+     */
     val fits: Duration,
 )
 

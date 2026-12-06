@@ -34,6 +34,15 @@ class ProjectTree(private val parents: Map<ProjectId, ProjectId?>) {
         return result
     }
 
+    /**
+     * CAT-6: [roots] and every project under them, each after all of its sub-projects, so
+     * they can be deleted one by one with no project left pointing at a deleted parent.
+     */
+    fun deletionOrder(roots: Collection<ProjectId>): List<ProjectId> {
+        val all = roots.flatMapTo(LinkedHashSet()) { subtree(it) }
+        return all.sortedByDescending { path(it).size }
+    }
+
     /** Path from the top-level project down to [project]. */
     fun path(project: ProjectId): List<ProjectId> {
         val path = ArrayDeque<ProjectId>()

@@ -19,6 +19,8 @@ data class TimeEntry(
     val projectId: ProjectId? = null,
     /** For [EntryKind.INTERRUPTION]: the planned entry it paused. */
     val interruptedEntryId: TimeEntryId? = null,
+    /** TRK-7: while running unplanned work, when it is meant to end; the schedule goes on from there. */
+    val plannedEnd: Instant? = null,
 ) {
     init {
         require(end == null || end >= start) { "Entry ends before it starts" }

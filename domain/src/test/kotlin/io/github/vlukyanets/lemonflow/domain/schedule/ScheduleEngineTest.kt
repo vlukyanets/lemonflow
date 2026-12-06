@@ -22,7 +22,8 @@ class ScheduleEngineTest {
         tracked: Long = 0,
         before: Long = 5,
         after: Long = 5,
-    ) = SchedulableItem(id, min(planned), min(tracked), min(before), min(after))
+        fixed: String? = null,
+    ) = SchedulableItem(id, min(planned), min(tracked), min(before), min(after), fixed?.let(::at))
 
     private fun build(
         now: String,
@@ -134,6 +135,28 @@ class ScheduleEngineTest {
     }
 
     @Test
+    fun `unplanned work meant to end later holds the plan back until then`() {
+        val schedule = build(
+            now = "10:00",
+            items = listOf(item(c, 30, before = 15)),
+            focus = FocusState.RunningOther(paused = null, until = at("10:45")),
+        )
+
+        assertEquals(listOf(at("11:00") to at("11:30")), schedule.times())
+    }
+
+    @Test
+    fun `once its planned end has passed, unplanned work holds nothing back`() {
+        val schedule = build(
+            now = "11:00",
+            items = listOf(item(c, 30, before = 15)),
+            focus = FocusState.RunningOther(paused = null, until = at("10:45")),
+        )
+
+        assertEquals(listOf(at("11:15") to at("11:45")), schedule.times())
+    }
+
+    @Test
     fun `interruption whose paused item is done - next item gets its before-buffer`() {
         val schedule = build(
             now = "10:35",
@@ -218,5 +241,113 @@ class ScheduleEngineTest {
 
         assertEquals(listOf(OverflowEntry(b, min(30), Duration.ZERO)), schedule.overflow)
         assertEquals(min(60), schedule.overflowAmount)
+    }
+
+    // Fixed-time items (FIX-2...FIX-6). M is a meeting at 14:00.
+
+    private fun Schedule.parts(): List<Triple<io.github.vlukyanets.lemonflow.domain.model.PlannedItemId, Instant, Instant>> =
+        slots.map { Triple(it.item, it.start, it.end) }
+
+    @Test
+    fun `a flexible item that doesn't fit before a fixed one is split around it`() {
+        val schedule = build(now = "13:00", dayStart = "13:20", items = listOf(item(a, 60), item(b, 60, fixed = "14:00")))
+
+        assertEquals(
+            listOf(Triple(a, at("13:20"), at("13:55")), Triple(b, at("14:00"), at("15:00")), Triple(a, at("15:05"), at("15:30"))),
+            schedule.parts(),
+        )
+        assertTrue(schedule.slots.all { it.lateBy.isZero })
+    }
+
+    @Test
+    fun `a flexible item that fits before the fixed one is not split, and the fixed one keeps its time`() {
+        val schedule = build(now = "12:00", dayStart = "12:00", items = listOf(item(b, 60, fixed = "14:00"), item(a, 30), item(c, 30)))
+
+        assertEquals(
+            listOf(Triple(a, at("12:00"), at("12:30")), Triple(c, at("12:35"), at("13:05")), Triple(b, at("14:00"), at("15:00"))),
+            schedule.parts(),
+        )
+    }
+
+    @Test
+    fun `with no room before the fixed item the flexible one waits until after it`() {
+        val schedule = build(now = "13:00", dayStart = "13:57", items = listOf(item(a, 60), item(b, 60, fixed = "14:00")))
+
+        assertEquals(listOf(Triple(b, at("14:00"), at("15:00")), Triple(a, at("15:05"), at("16:05"))), schedule.parts())
+    }
+
+    @Test
+    fun `a running item is split around a fixed one and only its first part runs`() {
+        val schedule = build(
+            now = "13:30",
+            items = listOf(item(a, 70, tracked = 10), item(b, 60, fixed = "14:00")),
+            focus = FocusState.RunningItem(a),
+        )
+
+        assertEquals(
+            listOf(Triple(a, at("13:30"), at("13:55")), Triple(b, at("14:00"), at("15:00")), Triple(a, at("15:05"), at("15:40"))),
+            schedule.parts(),
+        )
+        assertEquals(listOf(true, false, false), schedule.slots.map { it.running })
+    }
+
+    @Test
+    fun `a fixed item whose time passed unstarted goes first from now and is late`() {
+        val schedule = build(
+            now = "14:10",
+            items = listOf(item(a, 30), item(b, 60, fixed = "14:00")),
+            focus = FocusState.Stopped(end = at("13:30"), lastItem = a, bufferAfter = min(5), paused = null),
+        )
+
+        assertEquals(listOf(Triple(b, at("14:10"), at("15:10")), Triple(a, at("15:15"), at("15:45"))), schedule.parts())
+        assertEquals(min(10), schedule.slots.first().lateBy)
+    }
+
+    @Test
+    fun `a late fixed item comes right after the running one`() {
+        val schedule = build(
+            now = "14:10",
+            items = listOf(item(a, 60, tracked = 10), item(b, 60, fixed = "14:00")),
+            focus = FocusState.RunningItem(a),
+        )
+
+        assertEquals(listOf(Triple(a, at("14:10"), at("15:00")), Triple(b, at("15:05"), at("16:05"))), schedule.parts())
+        assertEquals(min(65), schedule.slots[1].lateBy)
+    }
+
+    @Test
+    fun `two colliding fixed items run one after the other, the second late`() {
+        val schedule = build(now = "13:00", items = listOf(item(b, 60, fixed = "14:00"), item(c, 30, fixed = "14:30")), focus = FocusState.Stopped(at("13:00"), null, Duration.ZERO, null))
+
+        assertEquals(listOf(Triple(b, at("14:00"), at("15:00")), Triple(c, at("15:05"), at("15:35"))), schedule.parts())
+        assertEquals(listOf(Duration.ZERO, min(35)), schedule.slots.map { it.lateBy })
+    }
+
+    @Test
+    fun `a started fixed item is tracked like any other and goes first while paused`() {
+        val schedule = build(
+            now = "16:00",
+            items = listOf(item(a, 30), item(b, 60, tracked = 10, fixed = "14:00")),
+            focus = FocusState.Stopped(end = at("14:10"), lastItem = b, bufferAfter = min(5), paused = null),
+        )
+
+        assertEquals(listOf(Triple(b, at("16:00"), at("16:50")), Triple(a, at("16:55"), at("17:25"))), schedule.parts())
+        assertEquals(Duration.ZERO, schedule.slots.first().lateBy)
+    }
+
+    @Test
+    fun `a fixed item before the day start keeps its time while flexible items wait for the day start`() {
+        val schedule = build(now = "07:00", items = listOf(item(a, 60), item(b, 30, fixed = "08:00")))
+
+        assertEquals(listOf(Triple(b, at("08:00"), at("08:30")), Triple(a, at("09:00"), at("10:00"))), schedule.parts())
+    }
+
+    @Test
+    fun `an item split around a fixed one counts its first part in what fits before close`() {
+        val schedule = build(now = "13:00", dayStart = "13:20", close = "15:20", items = listOf(item(a, 60), item(b, 60, fixed = "14:00")))
+
+        assertEquals(listOf(Triple(a, at("13:20"), at("13:55")), Triple(b, at("14:00"), at("15:00"))), schedule.parts())
+        assertEquals(listOf(OverflowEntry(a, remaining = min(60), fits = min(50))), schedule.overflow)
+        assertEquals(min(10), schedule.overflowAmount)
     }
 }

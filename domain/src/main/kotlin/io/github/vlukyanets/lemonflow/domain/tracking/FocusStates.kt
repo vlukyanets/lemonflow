@@ -22,7 +22,7 @@ object FocusStates {
         entries.firstOrNull { it.isRunning }?.let { running ->
             return when (running.kind) {
                 EntryKind.PLANNED -> FocusState.RunningItem(running.plannedItemId!!)
-                else -> FocusState.RunningOther(pausedBy(running))
+                else -> FocusState.RunningOther(pausedBy(running), running.plannedEnd)
             }
         }
 

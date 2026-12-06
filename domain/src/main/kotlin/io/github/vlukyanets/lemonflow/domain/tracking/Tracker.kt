@@ -72,12 +72,18 @@ class Tracker(private val newId: () -> TimeEntryId) {
         now: Instant,
         title: String? = null,
         projectId: ProjectId? = null,
-    ): TrackingChange = TrackingChange(
-        stopped = entries.running()?.stoppedAt(now),
-        started = TimeEntry(newId(), EntryKind.UNPLANNED, now, null, title = title, projectId = projectId),
-    )
+        from: Instant = now,
+        until: Instant? = null,
+    ): TrackingChange {
+        // Begun earlier ([from], checked by TimeEntryRules.validateStart): what ran stops there.
+        val start = minOf(from, now)
+        return TrackingChange(
+            stopped = entries.running()?.stoppedAt(start),
+            started = TimeEntry(newId(), EntryKind.UNPLANNED, start, null, title = title, projectId = projectId, plannedEnd = until?.takeIf { it > start }),
+        )
+    }
 
     private fun List<TimeEntry>.running(): TimeEntry? = firstOrNull { it.isRunning }
 
-    private fun TimeEntry.stoppedAt(now: Instant): TimeEntry = copy(end = maxOf(start, now))
+    private fun TimeEntry.stoppedAt(now: Instant): TimeEntry = copy(end = maxOf(start, now), plannedEnd = null)
 }

@@ -6,6 +6,7 @@ sealed interface EntryValidation {
     data object Ok : EntryValidation
     data object Empty : EntryValidation
     data object EndsInFuture : EntryValidation
+    data object StartsInFuture : EntryValidation
     data class Overlaps(val conflict: TimeEntry) : EntryValidation
 }
 
@@ -27,6 +28,16 @@ object TimeEntryRules {
                 val otherEnd = other.end ?: now
                 candidate.start < otherEnd && other.start < end
             }
+        return if (conflict == null) EntryValidation.Ok else EntryValidation.Overlaps(conflict)
+    }
+
+    /**
+     * TRK-7: work started now, or earlier at [from]. The running entry would stop at [from], so it
+     * conflicts only if it began after [from]; a finished entry conflicts if it ends after [from].
+     */
+    fun validateStart(from: Instant, entries: List<TimeEntry>, now: Instant): EntryValidation {
+        if (from > now) return EntryValidation.StartsInFuture
+        val conflict = entries.firstOrNull { other -> if (other.isRunning) other.start > from else other.end!! > from }
         return if (conflict == null) EntryValidation.Ok else EntryValidation.Overlaps(conflict)
     }
 }

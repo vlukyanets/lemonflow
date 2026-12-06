@@ -83,6 +83,37 @@ class TrackerTest {
     }
 
     @Test
+    fun `unplanned work begun earlier stops what ran at that time and keeps its end in view`() {
+        val change = tracker.startUnplanned(listOf(runningB), at("11:00"), from = at("10:40"), until = at("11:30"))
+
+        assertEquals(at("10:40"), change.stopped?.end)
+        assertEquals(at("10:40"), change.started?.start)
+        assertEquals(at("11:30"), change.started?.plannedEnd)
+        assertNull(change.started?.end)
+    }
+
+    @Test
+    fun `a planned end at or before the start is dropped, and stopping clears it`() {
+        val started = tracker.startUnplanned(emptyList(), at("11:00"), until = at("10:30")).started!!
+        assertNull(started.plannedEnd)
+
+        val withEnd = tracker.startUnplanned(emptyList(), at("11:00"), until = at("12:00")).started!!
+        assertNull(tracker.pause(listOf(withEnd), at("11:20")).stopped?.plannedEnd)
+    }
+
+    @Test
+    fun `a start in the past may not reach into earlier entries`() {
+        val finished = TimeEntry(entryId("a1"), EntryKind.PLANNED, at("09:00"), at("10:00"), plannedItemId = c)
+
+        assertEquals(EntryValidation.Ok, TimeEntryRules.validateStart(at("10:00"), listOf(finished), at("11:00")))
+        assertEquals(EntryValidation.Overlaps(finished), TimeEntryRules.validateStart(at("09:50"), listOf(finished), at("11:00")))
+        // The running entry is cut at the start, so it conflicts only if it began after it.
+        assertEquals(EntryValidation.Ok, TimeEntryRules.validateStart(at("10:20"), listOf(runningB), at("11:00")))
+        assertEquals(EntryValidation.Overlaps(runningB), TimeEntryRules.validateStart(at("09:55"), listOf(runningB), at("11:00")))
+        assertEquals(EntryValidation.StartsInFuture, TimeEntryRules.validateStart(at("11:05"), emptyList(), at("11:00")))
+    }
+
+    @Test
     fun `done stops the timer only when that item is running`() {
         assertEquals(at("10:40"), tracker.done(listOf(runningB), b, at("10:40")).stopped?.end)
         assertEquals(TrackingChange(), tracker.done(listOf(runningB), c, at("10:40")))
