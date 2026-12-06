@@ -64,8 +64,9 @@ Code, comments, docs and commit messages in English, plain ASCII punctuation (`-
 `...`), except user-facing copy that needs other characters.
 
 User-facing strings live in `res/values/strings.xml` (English) and are translated in
-`values-ru/` and `values-uk/`: every new string goes into all three (lint fails on a missing
-translation), plurals with the `one`/`few`/`many`/`other` forms there.
+`values-ru/`, `values-uk/` and `values-b+zh+Hans/` (Simplified Chinese): every new string goes
+into all four (lint fails on a missing translation). Plurals take the `one`/`few`/`many`/`other`
+forms in Russian and Ukrainian, only `other` in Chinese.
 
 ## Git
 

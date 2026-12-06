@@ -8,7 +8,10 @@ enum class ItemKind {
     /** Never leaves the catalog. */
     RECURRING,
 
-    /** Time given to a project; never "done" in the catalog. */
+    /**
+     * Shown as "Occasional": never leaves the catalog and is never suggested; the owner adds it to a
+     * day when needed. The name stays, as stored rows and backups hold it.
+     */
     TIME_BOX,
 }
 

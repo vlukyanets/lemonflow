@@ -99,11 +99,16 @@ object ScheduleEngine {
         val overflow = LinkedHashMap<PlannedItemId, OverflowEntry>()
         var overflowing = false
         var lastEnd: Instant? = null
+        // Time from the floor on that no item and no buffer takes: waiting for a fixed item.
+        var idle = Duration.ZERO
 
         fun place(pending: Pending, start: Instant, length: Duration, isRunning: Boolean) {
             val item = pending.item
             val end = start + length
             if (!overflowing && end <= input.close) {
+                // The gap the item needs before it is busy time; anything beyond it, from the floor on, is free.
+                val busyUntil = maxOf(floor, cursor?.let { it + gapBefore(item) } ?: floor)
+                idle += Duration.between(busyUntil, start).coerceAtLeast(Duration.ZERO)
                 val overBy = if (isRunning) (item.tracked - item.planned).coerceAtLeast(Duration.ZERO) else Duration.ZERO
                 // FIX-5/6: only a fixed item nobody has started yet can be late.
                 val lateBy = item.fixedStart?.takeIf { !pending.placed && !isRunning && item.tracked.isZero }
@@ -161,13 +166,13 @@ object ScheduleEngine {
         }
 
         val overflowAmount = if (overflowing) Duration.between(input.close, lastEnd) else Duration.ZERO
-        val freeFrom = slots.lastOrNull()?.end ?: floor
+        val endsAt = slots.lastOrNull()?.end.takeIf { !overflowing }
         val freeTime = if (overflowing) {
             Duration.ZERO
         } else {
-            Duration.between(freeFrom, input.close).coerceAtLeast(Duration.ZERO)
+            idle + Duration.between(maxOf(floor, endsAt ?: floor), input.close).coerceAtLeast(Duration.ZERO)
         }
 
-        return Schedule(slots, overflow.values.toList(), usedUp, overflowAmount, freeTime)
+        return Schedule(slots, overflow.values.toList(), usedUp, overflowAmount, freeTime, endsAt)
     }
 }

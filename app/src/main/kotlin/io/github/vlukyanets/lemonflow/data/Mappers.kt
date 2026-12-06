@@ -97,6 +97,7 @@ fun PlannedItemWithItem.toRow(date: LocalDate, boundaries: DayBoundaries): PlanR
     fixedStart = fixedTime()?.let { boundaries.instantAt(date, it) },
     // An end time equal to the close is the close, not the day's open.
     fixedEnd = fixedEndTime()?.let { boundaries.instantAt(date, it, atClose = true) },
+    alarm = item.alarm,
 )
 
 /** FIX-1: the planned item's fixed time, any kind of item. */

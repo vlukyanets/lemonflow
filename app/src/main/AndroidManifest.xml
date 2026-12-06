@@ -12,6 +12,9 @@
     <!-- App lock (spec: App lock): the system's fingerprint, face or screen lock check.
          Approved by the owner on 2026-12-03. -->
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+    <!-- Alarms (spec: Reminders, REM-6 to REM-8): the ringing alarm's screen over the lock screen.
+         Approved by the owner on 2026-12-06. -->
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
 
     <application
         android:name=".LemonFlowApp"
@@ -52,6 +55,17 @@
             android:noHistory="true"
             android:taskAffinity=""
             android:theme="@android:style/Theme.NoDisplay" />
+
+        <!-- REM-7: the ringing alarm, opened only by its own notification. Over the lock screen,
+             turns the screen on, leaves no task behind in Recents. -->
+        <activity
+            android:name=".notify.AlarmActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleInstance"
+            android:showWhenLocked="true"
+            android:taskAffinity=""
+            android:turnScreenOn="true" />
 
         <!-- Copies of attached files, to another app only through a URI granted for one file
              (Open in, Share). -->

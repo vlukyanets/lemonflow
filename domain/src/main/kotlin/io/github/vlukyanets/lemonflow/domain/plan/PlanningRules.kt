@@ -20,7 +20,7 @@ sealed interface AddOutcome {
     /** PLAN-4: a one-off item moves from the other day instead of being duplicated. */
     data class MoveFrom(val plannedItem: PlannedItemId, val date: LocalDate) : AddOutcome
 
-    /** PLAN-4: an item appears at most once per day. */
+    /** PLAN-4: a one-off item appears at most once per day. */
     data object AlreadyOnDay : AddOutcome
 
     data class Refused(val reason: Reason) : AddOutcome
@@ -30,6 +30,12 @@ sealed interface AddOutcome {
 
 /** Planning rules (spec: PLAN-4; only today and tomorrow can be planned). */
 object PlanningRules {
+
+    /**
+     * PLAN-4: a recurring or an occasional item may go on a day more than once ("Drive" there
+     * and back); a one-off item is done once, so a day holds it once.
+     */
+    fun repeatsInDay(kind: ItemKind): Boolean = kind != ItemKind.ONE_OFF
 
     fun checkAdd(
         kind: ItemKind,
@@ -43,7 +49,7 @@ object PlanningRules {
         }
         if (state == ItemState.ARCHIVED) return AddOutcome.Refused(AddOutcome.Reason.ARCHIVED)
         if (kind == ItemKind.ONE_OFF && state == ItemState.DONE) return AddOutcome.Refused(AddOutcome.Reason.DONE)
-        if (placements.any { it.date == target }) return AddOutcome.AlreadyOnDay
+        if (!repeatsInDay(kind) && placements.any { it.date == target }) return AddOutcome.AlreadyOnDay
         if (kind == ItemKind.ONE_OFF) {
             placements
                 .firstOrNull { it.status == PlannedStatus.PLANNED && it.date >= today }

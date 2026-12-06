@@ -10,7 +10,7 @@ object Due {
     /**
      * A recurring item is due by its recurrence. A one-off item with a date is due from that
      * date on while it waits in the backlog, so a missed one keeps being suggested until it is
-     * planned or done. Time boxes have no date.
+     * planned or done. Occasional items ([ItemKind.TIME_BOX]) are never suggested.
      */
     fun isDue(kind: ItemKind, state: ItemState, recurrence: Recurrence?, date: LocalDate?, on: LocalDate): Boolean = when (kind) {
         ItemKind.RECURRING -> recurrence?.isDue(on) == true

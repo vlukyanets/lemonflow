@@ -115,4 +115,70 @@ class RemindersTest {
     fun `lead zero reminds at the start`() {
         assertEquals(at("10:00"), Reminders.of(listOf(row(meeting, "10:00")), emptyList(), min(0)).single().at)
     }
+
+    @Test
+    fun `a snoozed reminder comes back while its item is open and keeps its start`() {
+        val reminders = Reminders.of(listOf(row(meeting, "14:00")), emptyList(), min(5))
+        assertEquals(reminders.single(), Reminders.afterSnooze(reminders, meeting, at("14:00")))
+        // Moved to another time: that start has its own reminder.
+        assertNull(Reminders.afterSnooze(reminders, meeting, at("13:00")))
+    }
+
+    private fun alarmRow(id: PlannedItemId, fixed: String, status: PlannedStatus = PlannedStatus.PLANNED) =
+        row(id, fixed, status).copy(alarm = true)
+
+    @Test
+    fun `an alarm is due at the start itself, in place of the reminder`() {
+        val wake = plannedId("wake")
+        val reminders = Reminders.of(listOf(alarmRow(wake, "07:00"), row(standup, "10:00")), emptyList(), min(5))
+        assertEquals(listOf(wake, standup), reminders.map { it.item })
+        val alarm = reminders.first()
+        assertEquals(true, alarm.alarm)
+        assertEquals(at("07:00"), alarm.at)
+        assertEquals(at("07:00"), alarm.start)
+        assertEquals(false, reminders.last().alarm)
+    }
+
+    @Test
+    fun `alarms ring with reminders switched off, reminders don't`() {
+        val wake = plannedId("wake")
+        val reminders = Reminders.of(listOf(alarmRow(wake, "07:00"), row(standup, "10:00")), emptyList(), min(5), reminders = false)
+        assertEquals(listOf(wake), reminders.map { it.item })
+    }
+
+    @Test
+    fun `an alarm of an item started or done is off`() {
+        val wake = plannedId("wake")
+        val entries = listOf(TimeEntry(entryId("1"), EntryKind.PLANNED, at("06:50"), null, plannedItemId = wake))
+        assertEquals(emptyList(), Reminders.of(listOf(alarmRow(wake, "07:00")), entries, min(5)))
+        assertEquals(emptyList(), Reminders.of(listOf(alarmRow(wake, "07:00", PlannedStatus.DONE)), emptyList(), min(5)))
+    }
+
+    @Test
+    fun `a late alarm still rings within its grace, a late reminder doesn't`() {
+        val wake = plannedId("wake")
+        val reminders = Reminders.of(listOf(alarmRow(wake, "07:00"), row(meeting, "07:04")), emptyList(), min(5))
+        // Delivered at 07:06: the alarm (start 07:00) rings, the 06:59 reminder for 07:04 is past its start.
+        assertEquals(listOf(wake), Reminders.due(reminders, emptyMap(), at("06:00"), at("07:06")).map { it.item })
+        // Ten minutes after the start the alarm is dropped too.
+        assertEquals(emptyList(), Reminders.due(reminders, emptyMap(), at("06:00"), at("07:10")))
+        // Posted once, it never rings again for that start.
+        assertEquals(emptyList(), Reminders.due(reminders, mapOf(wake to at("07:00")), at("06:00"), at("07:06")))
+    }
+
+    @Test
+    fun `next counts alarms at their start`() {
+        val wake = plannedId("wake")
+        val reminders = Reminders.of(listOf(alarmRow(wake, "07:00"), row(standup, "07:03")), emptyList(), min(5))
+        assertEquals(at("06:58"), Reminders.next(reminders, at("06:00")))
+        assertEquals(at("07:00"), Reminders.next(reminders.filter { it.alarm }, at("06:00")))
+    }
+
+    @Test
+    fun `a snoozed reminder of an item started or done meanwhile stays away`() {
+        val entries = listOf(TimeEntry(entryId("1"), EntryKind.PLANNED, at("13:58"), null, plannedItemId = meeting))
+        assertNull(Reminders.afterSnooze(Reminders.of(listOf(row(meeting, "14:00")), entries, min(5)), meeting, at("14:00")))
+        val done = Reminders.of(listOf(row(meeting, "14:00", status = PlannedStatus.DONE)), emptyList(), min(5))
+        assertNull(Reminders.afterSnooze(done, meeting, at("14:00")))
+    }
 }

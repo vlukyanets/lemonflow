@@ -1,0 +1,538 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Simplified Chinese. Plurals have only the "other" form: Chinese doesn't inflect for number. -->
+<resources>
+    <string name="licenses_title">开源许可</string>
+    <string name="licenses_hint">LemonFlow 使用的库及其许可证</string>
+    <string name="about_title">关于</string>
+    <string name="about_version">版本 %1$s</string>
+    <string name="about_tagline">离线的工作日计划工具。你的数据只保存在本设备上，并经过加密。</string>
+    <string name="source_code">源代码</string>
+    <string name="app_license">许可证</string>
+    <string name="app_license_text">Apache-2.0 或 MIT，任选其一</string>
+    <string name="navigate_back">返回</string>
+
+    <!-- Common -->
+    <string name="ok">确定</string>
+    <string name="cancel">取消</string>
+    <string name="save">保存</string>
+    <string name="create">创建</string>
+    <string name="edit">编辑</string>
+    <string name="rename">重命名</string>
+    <string name="delete">删除</string>
+    <string name="remove">移除</string>
+    <string name="archive">归档</string>
+    <string name="unarchive">取消归档</string>
+    <string name="more">更多</string>
+    <string name="more_for">%1$s 的更多操作</string>
+    <string name="start_item">开始 %1$s</string>
+    <string name="pause_item">暂停 %1$s</string>
+    <string name="done_item">完成：%1$s</string>
+    <string name="add_named">添加 %1$s</string>
+    <string name="name">名称</string>
+    <string name="title">标题</string>
+    <string name="title_optional">标题（可选）</string>
+    <string name="duration_min">%1$d 分钟</string>
+    <string name="duration_s">%1$d 秒</string>
+    <string name="duration_h">%1$d 小时</string>
+    <string name="duration_h_min">%1$d 小时 %2$d 分钟</string>
+
+    <!-- Day -->
+    <string name="today">今天</string>
+    <string name="tomorrow">明天</string>
+    <string name="add_to_day">从目录添加</string>
+    <string name="day_empty">还没有计划。点按 + 从目录添加事项。</string>
+    <string name="day_closed">这一天已结束</string>
+    <string name="closes_at">%1$s 结束</string>
+    <string name="doesnt_fit">排不下：%1$s</string>
+    <string name="free_time">空闲：%1$s</string>
+    <string name="fits_of">排不下：%2$s 中只能安排 %1$s</string>
+    <string name="estimate_used_up">预估时间已用完</string>
+    <string name="estimate_usually">通常需要 %1$s</string>
+    <string name="estimate_use">采用</string>
+    <string name="over_by">超出 %1$s</string>
+    <string name="no_estimate">无预估</string>
+    <string name="tracked_of">%1$d / %2$s</string>
+    <string name="elapsed_of">%1$s / %2$s</string>
+    <string name="of_planned">计划 %1$s</string>
+    <string name="since">%1$s 起</string>
+    <string name="returned">已退回</string>
+    <string name="reorder">拖动以排序</string>
+    <string name="section_background">后台</string>
+    <string name="section_checklist">勾选清单</string>
+    <string name="section_suggested">建议</string>
+    <string name="start">开始</string>
+    <string name="pause">暂停</string>
+    <string name="stop">停止</string>
+    <string name="done">完成</string>
+    <string name="interruption">打断</string>
+    <string name="end_interruption">结束打断</string>
+    <string name="paused_item">已暂停：%1$s</string>
+    <string name="resume_item">继续 %1$s</string>
+    <string name="unplanned_work">计划外工作</string>
+    <string name="nothing_running">没有进行中的事项</string>
+    <string name="should_be_ready">应已完成</string>
+    <string name="ends_at">%1$s 结束</string>
+    <string name="edit_time">时间与缓冲</string>
+    <string name="edit_time_hint">仅对这一天生效；目录中的事项保持不变。</string>
+    <string name="planned_minutes">计划分钟数</string>
+    <string name="buffer_before">前置缓冲</string>
+    <string name="buffer_after">后置缓冲</string>
+    <string name="fixed_time">固定时间</string>
+    <string name="fixed_time_hint">从：安排在这个时间，其他事项围绕它排布。到：在这个时间之前完成。两者都设：时间窗就是预估。</string>
+    <string name="time_from">从</string>
+    <string name="time_to">到</string>
+    <string name="window_length">时间窗：%1$s</string>
+    <string name="by_time">%1$s 前</string>
+    <string name="misses_deadline">比 %1$s 晚 %2$s</string>
+    <string name="unplanned_times_hint">从：如果你更早就开始了；当时进行中的事项会在那时停止。到：你打算结束的时间；之后的日程接着往后排。</string>
+    <string name="error_start_future">开始时间不能在将来。</string>
+    <string name="error_start_outside">开始时间必须在今天之内。</string>
+    <string name="clear">清除</string>
+    <string name="late_by">晚了 %1$s</string>
+    <string name="move_to_top">移到顶部</string>
+    <string name="move_to_bottom">移到底部</string>
+    <string name="move_to_tomorrow">移到明天</string>
+    <string name="move_to_today">移到今天</string>
+    <string name="catalog_empty_hint">目录是空的。在上方输入标题即可立即添加事项，或在目录中设置领域和项目。</string>
+    <!-- CAT-11, quick add -->
+    <string name="search_or_create">搜索或输入新事项</string>
+    <string name="quick_add_create">创建“%1$s”</string>
+    <string name="quick_add_hint">在“未分类”中新建一次性事项，并加入这一天</string>
+    <string name="unsorted_name">未分类</string>
+    <!-- CAT-12, a text or link shared from another app -->
+    <string name="share_title">添加到 LemonFlow</string>
+    <string name="share_hint">在“未分类”中新建一次性事项。</string>
+    <string name="share_attached_link">要附加的链接：%1$s</string>
+    <string name="share_attached_text">要附加的文本：%1$s</string>
+    <string name="share_catalog_only">仅加入目录</string>
+    <string name="share_add">添加</string>
+    <!-- CAT-13 -->
+    <string name="upcoming_title">即将到来</string>
+    <string name="upcoming_empty">没有日期在明天或之后的事项。</string>
+    <!-- Sticky notification, a running item past its estimate -->
+    <string name="sticky_estimate_used_up">预估时间已用完</string>
+    <string name="sticky_over_by">超出 %1$s</string>
+    <!-- Launcher shortcuts (long press on the app icon) -->
+    <string name="shortcut_quick_add">快速添加</string>
+    <string name="shortcut_quick_add_long">快速添加到今天</string>
+    <string name="on_this_day">已添加</string>
+    <string name="on_this_day_count">已添加 ×%1$d</string>
+    <string name="add_again">再添加一次</string>
+    <string name="message_added_again">已再添加一次</string>
+    <string name="due">到期</string>
+    <string name="message_moved">已移到 %1$s</string>
+    <string name="message_already_on_day">已在这一天的计划中</string>
+    <string name="message_refused">这个事项无法加入计划</string>
+    <string name="message_failed">出了点问题</string>
+    <string name="message_undo_closed">这一天已结束，无法撤销</string>
+    <string name="message_removed">已从这一天移除</string>
+    <string name="message_done">已标记为完成</string>
+    <string name="message_entry_deleted">记录已删除</string>
+    <string name="undo">撤销</string>
+
+    <!-- Time entries -->
+    <string name="add_entry">添加时间记录</string>
+    <string name="new_entry">新的时间记录</string>
+    <string name="edit_entry">时间记录</string>
+    <string name="entry_kind_planned">计划内事项</string>
+    <string name="entry_item">事项</string>
+    <string name="entry_from">从 %1$s</string>
+    <string name="entry_to">到 %1$s</string>
+    <string name="entry_start_title">开始于</string>
+    <string name="entry_end_title">结束于</string>
+    <string name="project">项目</string>
+    <string name="no_project">无项目</string>
+    <string name="error_entry_empty">结束时间必须晚于开始时间。</string>
+    <string name="error_entry_future">结束时间不能在将来。</string>
+    <string name="error_entry_overlap">与另一条记录重叠：%1$s</string>
+    <string name="error_entry_outside">事项的记录必须在当天之内开始。</string>
+
+    <!-- Sticky notification -->
+    <string name="channel_sticky">今日进度</string>
+    <string name="channel_sticky_description">唯一一条静音通知，显示正在进行和接下来的事项。</string>
+    <string name="resume">继续</string>
+    <string name="sticky_paused">已暂停：%1$s</string>
+    <string name="sticky_next_at">下一项：%2$s %1$s</string>
+    <string name="sticky_next">下一项：%1$s</string>
+    <string name="sticky_next_title_at">下一项：%2$s %1$s</string>
+    <string name="sticky_next_title">下一项：%1$s</string>
+    <string name="sticky_doesnt_fit">排不下：%1$s</string>
+    <string name="sticky_free">空闲 %1$s</string>
+    <plurals name="sticky_left">
+        <item quantity="other">还剩 %1$d 项</item>
+    </plurals>
+    <string name="sticky_planned_out">今天已排满</string>
+    <string name="sticky_line_doesnt_fit">%1$s · 排不下</string>
+    <plurals name="sticky_more">
+        <item quantity="other">还有 %1$d 项</item>
+    </plurals>
+    <string name="sticky_run_ends">%1$s 将于 %2$s 结束</string>
+    <string name="channel_reminders">提醒</string>
+    <string name="channel_reminders_description">有固定时间的事项开始前不久发出提醒。</string>
+    <string name="channel_alarms">闹钟</string>
+    <string name="channel_alarms_description">设了闹钟的事项开始时响铃，直到你关闭。</string>
+    <string name="alarm">闹钟</string>
+    <string name="alarm_hint">在“从”的时间用闹钟铃声响铃，直到你关闭；锁屏和勿扰模式下也会响。代替提醒。只在该事项已加入计划的日子响。</string>
+    <string name="alarm_inexact">LemonFlow 没有使用精确闹钟的权限：闹钟可能会晚几分钟响。</string>
+    <string name="alarm_allow_exact">允许精确闹钟</string>
+    <string name="alarm_no_full_screen">LemonFlow 没有显示全屏通知的权限：锁屏时闹钟只响铃，不显示闹钟界面。</string>
+    <string name="alarm_allow_full_screen">允许全屏通知</string>
+    <string name="alarm_at">%1$s 的闹钟</string>
+    <string name="alarm_public_title">闹钟</string>
+    <string name="alarm_stop">关闭</string>
+    <string name="alarm_snooze">%1$s后再响</string>
+    <string name="reminder_title">%2$s %1$s</string>
+    <string name="reminder_in">%1$s后开始</string>
+    <string name="reminder_now">现在开始</string>
+    <string name="reminder_started">%1$s前已开始</string>
+    <string name="reminder_snooze">%1$s后提醒</string>
+    <string name="sticky_run_ready">%1$s 应已完成</string>
+
+    <!-- History -->
+    <string name="history_title">历史</string>
+    <string name="previous_day">前一天</string>
+    <string name="next_day">后一天</string>
+    <string name="pick_date">选择日期</string>
+    <string name="section_plan">计划</string>
+    <string name="history_empty">这一天没有任何计划或记录。</string>
+    <string name="history_hint">过去某天的计划无法更改；时间记录仍可添加或修改。</string>
+    <string name="not_done">未完成</string>
+
+    <!-- Catalog -->
+    <string name="catalog_title">目录</string>
+    <string name="catalog_start_hint">先创建一个领域（点上方的 +），再往里添加项目和事项。</string>
+    <string name="new_area">新建领域</string>
+    <string name="new_project">新建项目</string>
+    <string name="new_subproject">新建子项目</string>
+    <string name="new_item">新建事项</string>
+    <string name="edit_item">编辑事项</string>
+    <string name="move_up">上移</string>
+    <string name="move_down">下移</string>
+    <string name="move_to">移动到…</string>
+    <string name="copy_item">以此为基础新建事项</string>
+    <string name="catalog_show_active">仅活动的</string>
+    <string name="catalog_show_archived">已归档和已完成</string>
+    <string name="catalog_show_all">全部（含归档）</string>
+    <string name="catalog_archive_empty">还没有已归档或已完成的内容。</string>
+    <string name="message_archived_instead">该事项有历史记录，因此已归档</string>
+    <string name="message_cannot_move">项目不能移到自身之下</string>
+    <string name="kind">类型</string>
+    <string name="kind_one_off">一次性</string>
+    <string name="kind_recurring">周期性</string>
+    <string name="kind_occasional">不定期</string>
+    <string name="kind_one_off_hint">只做一次：勾选完成后就离开目录。设了日期的话，从那天起会被建议。</string>
+    <string name="kind_recurring_hint">保留在目录中，在重复的日子里会被建议。</string>
+    <string name="kind_occasional_hint">保留在目录中，从不被建议：需要时自己把它加入某一天。</string>
+    <string name="measure">衡量方式</string>
+    <string name="measure_duration">时长</string>
+    <string name="measure_check">是 / 否</string>
+    <string name="attention_focus">专注</string>
+    <string name="attention_background">后台</string>
+    <string name="attention_focus_hint">占用你的时间；一次只做一件。</string>
+    <string name="attention_background_hint">开始后会自行进行，比如洗衣服或长时间的编译。</string>
+    <string name="default_minutes">默认分钟数</string>
+    <string name="recurrence">重复</string>
+    <string name="recurrence_daily">每天</string>
+    <string name="recurrence_weekdays">工作日</string>
+    <string name="recurrence_every_n">每 N 天</string>
+    <string name="every_n_days">每隔几天</string>
+    <string name="notes">备注</string>
+
+    <!-- Settings -->
+    <string name="settings_title">设置</string>
+    <string name="day_start">一天开始</string>
+    <string name="day_start_hint">在你开始记录之前，计划从这个时间开始排布。对新计划生效。</string>
+    <string name="close_time">一天结束</string>
+    <string name="close_time_hint">未完成的事项会退回目录。对新计划生效。</string>
+    <string name="default_buffers">新事项的默认缓冲</string>
+    <string name="sticky_setting">“今日进度”通知</string>
+    <string name="sticky_mode_persistent">常驻</string>
+    <string name="sticky_mode_dismissible">标准</string>
+    <string name="sticky_mode_off">关闭</string>
+    <string name="sticky_mode_persistent_hint">始终显示正在进行和接下来的事项；滑走后会立即重新出现。</string>
+    <string name="sticky_mode_dismissible_hint">显示正在进行和接下来的事项；滑走后隐藏，直到你再次打开应用。</string>
+    <string name="sticky_mode_off_hint">不显示通知。如果提醒已开启，仍会收到提醒。</string>
+    <string name="sticky_detail">后续事项</string>
+    <string name="sticky_detail_count">数量</string>
+    <string name="sticky_detail_list">列表</string>
+    <string name="sticky_detail_hint">选择“列表”时，展开通知会显示后续事项及其时间。</string>
+    <string name="sticky_setting_blocked">LemonFlow 的通知已在系统设置中被屏蔽。</string>
+    <string name="open_system_settings">打开系统设置</string>
+    <string name="reminders_setting">提醒</string>
+    <string name="reminders_setting_hint">有固定时间的事项开始前不久发出提醒。</string>
+    <string name="day_summary_setting">每日总结</string>
+    <string name="day_summary_setting_hint">一天结束时发出一条静音通知：完成了多少事项、多少退回了目录、记录了多少时间。</string>
+    <string name="channel_day_summary">每日总结</string>
+    <string name="channel_day_summary_description">一天结束时的静音总结。</string>
+    <string name="day_summary_title">每日总结：%1$s</string>
+    <string name="day_summary_public_title">你的每日总结已生成</string>
+    <string name="day_summary_done">完成 %1$d / %2$d</string>
+    <plurals name="day_summary_returned">
+        <item quantity="other">%d 项退回目录</item>
+    </plurals>
+    <string name="day_summary_tracked">记录了 %1$s</string>
+    <string name="reminder_lead">提前多少分钟提醒</string>
+    <string name="reminders_inexact">提醒可能会晚几分钟：LemonFlow 没有使用精确闹钟的权限。</string>
+    <string name="reminders_allow_exact">允许精确提醒</string>
+    <string name="hide_in_recents">在最近使用的应用中隐藏</string>
+    <string name="hide_in_recents_hint">最近使用的应用中显示空白卡片，而不是你的计划。</string>
+    <string name="theme">主题</string>
+    <string name="theme_system">跟随系统</string>
+    <string name="theme_light">浅色</string>
+    <string name="theme_dark">深色</string>
+    <string name="language">语言</string>
+    <string name="language_system">跟随系统</string>
+
+    <!-- Fixed times for any item, dates, day summary -->
+    <string name="fixed_time_hint_check">在这个时间之前会收到提醒；过了这个时间仍未勾选就算迟了。</string>
+    <string name="fixed_time_hint_background">在这个时间之前会提醒你开始它。</string>
+    <string name="scheduled_date">日期</string>
+    <string name="scheduled_date_none">无日期</string>
+    <string name="scheduled_date_hint">在这一天被建议，之后一直建议到被加入计划。</string>
+    <string name="set_date">设置日期</string>
+    <string name="at_time">于 %1$s</string>
+    <string name="start_next">开始下一项</string>
+    <string name="summary_today">完成 %1$d / %2$d · 已记录 %3$s</string>
+    <string name="summary_tomorrow">计划：%1$d 项 · %2$s</string>
+    <string name="summary_ends">至 %1$s</string>
+    <string name="move_overflow_to_tomorrow">把排不下的移到明天</string>
+    <string name="message_moved_tomorrow">已移到明天</string>
+    <string name="message_template_applied">已从模板添加</string>
+    <string name="message_template_saved">模板已保存</string>
+    <string name="message_template_nothing">没有可添加的：模板中的事项已在这一天，或无法加入计划</string>
+    <string name="template_save">存为模板</string>
+    <string name="template_apply">从模板添加…</string>
+    <string name="templates_title">日模板</string>
+    <string name="templates_empty">还没有模板。先规划一天，再从这个菜单把它存为模板。</string>
+    <plurals name="template_items">
+        <item quantity="other">%d 项</item>
+    </plurals>
+    <string name="template_delete_title">删除模板？</string>
+    <string name="template_delete_text">模板“%1$s”将被删除。已用它规划的日子保持不变。</string>
+    <string name="edit_named">编辑 %1$s</string>
+    <string name="move_up_named">上移 %1$s</string>
+    <string name="move_down_named">下移 %1$s</string>
+    <string name="template_remove_named">从模板中移除 %1$s</string>
+    <string name="template_edit_title">编辑模板</string>
+    <string name="template_no_items">已没有事项。可以用“使用这一天”重新添加，或删除模板。</string>
+    <string name="template_take_day">使用这一天</string>
+    <string name="template_take_day_title">使用这一天的计划？</string>
+    <string name="template_take_day_text">模板中的事项将被替换为当前显示的这一天所计划的事项，保持它们的顺序和那一天的设置。</string>
+    <string name="template_take_day_confirm">替换</string>
+
+    <!-- Confirmations and empty states -->
+    <string name="discard_changes_title">放弃更改？</string>
+    <string name="discard">放弃</string>
+    <string name="keep_editing">继续编辑</string>
+    <string name="delete_item_title">删除“%1$s”？</string>
+    <string name="delete_item_text">如果该事项从未被加入计划，它将被永久删除，且无法撤销。否则会改为归档，过去的日子仍会显示它。</string>
+    <!-- CAT-6: deleting a project or an area with everything in it -->
+    <string name="delete_tree_contents">一同删除：%1$s。</string>
+    <!-- CAT-6, the last resort: deleting with all history -->
+    <string name="delete_with_history">连同历史…</string>
+    <string name="delete_history_title">删除“%1$s”及其历史？</string>
+    <plurals name="delete_history_text">
+        <item quantity="other">它在 %1$d 天中的所有计划和记录的时间也会被删除，被删除的项目上的计划外工作也一样。过去的日子将不再显示这些内容。此操作无法撤销。</item>
+    </plurals>
+    <string name="delete_with_history_confirm">连同历史删除</string>
+    <string name="delete_tree_text">如果其中没有任何历史（被加入过计划的事项，或其项目上的计划外工作），将全部永久删除，且无法撤销。否则什么都不会删除，而是改为归档，过去的日子仍会显示它。</string>
+    <!-- BAK-7: full reset, the last row of Settings -->
+    <string name="reset_title">重置应用</string>
+    <string name="reset_hint">删除所有数据和设置</string>
+    <string name="reset_confirm_title">重置 LemonFlow？</string>
+    <string name="reset_confirm_text">应用中的一切都将被删除：目录、每一天及其历史、附件副本和所有设置。从手机中链接的文件会留在原处。如果以后可能还需要这些数据，请先备份。</string>
+    <string name="reset_continue">继续</string>
+    <string name="reset_final_title">删除全部内容？</string>
+    <string name="reset_final_text">这是最后一步，无法撤销。完成后应用会关闭，下次打开时就像刚安装一样。</string>
+    <string name="reset_delete_everything">全部删除</string>
+    <string name="reset_failed">系统不允许重置；没有删除任何内容。</string>
+    <string name="db_error_title">无法打开你的数据</string>
+    <string name="db_error_text">LemonFlow 无法打开它的加密数据。手机存储空间不足或安全设置被重置时可能会这样。请释放一些空间后重试。如果仍然失败，数据已无法读取：删除全部内容重新开始，如果有备份再恢复备份。</string>
+    <string name="db_error_retry">重试</string>
+    <plurals name="delete_count_projects">
+        <item quantity="other">%1$d 个项目</item>
+    </plurals>
+    <plurals name="delete_count_items">
+        <item quantity="other">%1$d 个事项</item>
+    </plurals>
+    <string name="message_tree_archived_instead">它有历史记录，因此已归档</string>
+    <string name="colour_n">颜色 %1$d / %2$d</string>
+    <string name="day_empty_closed">这一天没有任何计划。</string>
+    <string name="open_catalog">打开目录</string>
+
+    <!-- Backup (spec: Backup) -->
+    <string name="backup_title">备份</string>
+    <string name="backup_export">备份到文件</string>
+    <string name="backup_export_hint">全部数据，用你设定的密码加密。</string>
+    <string name="backup_restore">从文件恢复</string>
+    <string name="backup_restore_hint">用备份中的数据替换应用中的全部数据。</string>
+    <string name="history_export">导出历史（CSV）</string>
+    <string name="history_export_hint">所选时段内的时间记录，导出为可用电子表格打开的表格：日期、时间、分钟数、类型、标题、项目和领域。不加密。</string>
+    <string name="history_exported">历史已导出</string>
+    <string name="csv_date">日期</string>
+    <string name="csv_start">开始</string>
+    <string name="csv_end">结束</string>
+    <string name="csv_minutes">分钟</string>
+    <string name="csv_kind">类型</string>
+    <string name="csv_title">标题</string>
+    <string name="csv_project">项目</string>
+    <string name="csv_area">领域</string>
+    <string name="csv_kind_planned">计划内</string>
+    <string name="csv_period_all">全部时间</string>
+    <string name="csv_period_last_7">最近 7 天</string>
+    <string name="csv_period_last_30">最近 30 天</string>
+    <string name="csv_period_this_month">本月</string>
+    <string name="csv_period_last_month">上个月</string>
+    <string name="csv_period_custom">选择日期…</string>
+    <string name="csv_period_range">%1$s 至 %2$s</string>
+    <string name="csv_export">导出</string>
+    <string name="backup_password">密码</string>
+    <string name="backup_password_repeat">再次输入密码</string>
+    <string name="backup_password_short">至少 8 个字符</string>
+    <string name="backup_password_mismatch">两次输入的密码不一致</string>
+    <string name="backup_password_warning">没有这个密码就无法恢复备份，而且密码本身无法找回。</string>
+    <string name="backup_continue">继续</string>
+    <string name="backup_restore_warning">当前的全部数据将被备份中的数据替换。此操作无法撤销。</string>
+    <string name="backup_restore_confirm">恢复</string>
+    <string name="backup_working">处理中…</string>
+    <string name="backup_saved">备份已保存</string>
+    <string name="backup_restored">数据已恢复</string>
+    <string name="backup_write_failed">无法写入文件</string>
+    <string name="backup_read_failed">无法读取文件</string>
+    <string name="backup_error_password">密码错误，或文件已损坏</string>
+    <string name="backup_error_not_backup">这不是 LemonFlow 的备份</string>
+    <string name="backup_error_newer">这个备份由较新版本的应用创建</string>
+    <string name="backup_error_schema">这个备份由另一版本的应用创建，无法在此恢复</string>
+    <string name="backup_error_damaged">这个备份已损坏，无法恢复。你的数据没有改变</string>
+    <string name="backup_password_empty_hint">两栏都留空即可不加密保存。</string>
+    <string name="backup_plain_title">不设密码保存？</string>
+    <string name="backup_plain_warning">文件将不会被加密。任何拿到它的人（在云文件夹里、U 盘上，或通过其他应用）都能读取你的全部计划、事项和历史。</string>
+    <string name="backup_plain_confirm">不加密保存</string>
+    <string name="backup_back">返回</string>
+    <string name="backup_restore_plain">这个备份未加密，无需密码。</string>
+
+    <!-- App lock -->
+    <string name="app_lock">应用锁</string>
+    <string name="app_lock_hint">打开应用时，以及离开一段时间后回到应用时，要求验证指纹、面容或屏幕锁。</string>
+    <string name="app_lock_timeout">多久后再次锁定</string>
+    <string name="app_lock_unavailable">请先在手机设置中设置屏幕锁。</string>
+    <string name="app_lock_turn_on">开启应用锁</string>
+    <string name="app_lock_turn_off">关闭应用锁</string>
+    <string name="app_lock_prompt">解锁 LemonFlow</string>
+    <string name="app_lock_locked">LemonFlow 已锁定</string>
+    <string name="app_lock_unlock">解锁</string>
+    <string name="app_lock_now">立即锁定</string>
+    <string name="hide_in_recents_locked">应用锁开启时始终启用。</string>
+
+    <!-- Home screen widget -->
+    <string name="widget_description">显示正在进行或接下来的事项，带有开始、暂停和完成按钮。</string>
+    <string name="widget_preview_title">下一项：写报告</string>
+    <string name="widget_preview_text">还剩 3 项 · 空闲 1 小时 20 分钟</string>
+
+    <!-- Attachments -->
+    <string name="attachments">附件</string>
+    <string name="attach">附加</string>
+    <string name="attach_media">照片或视频</string>
+    <string name="attach_file">文件</string>
+    <string name="attach_text">文本或链接</string>
+    <string name="attach_from_library">之前附加过的</string>
+    <string name="attach_count">附加（%1$d）</string>
+    <string name="detach_named">取消附加 %1$s</string>
+    <string name="attachment_adding">正在附加…</string>
+    <string name="attachment_add_failed">无法附加，请重试。</string>
+    <string name="no_attachments">还没有附件。</string>
+    <string name="attachment_unavailable_short">文件不可用</string>
+    <string name="has_attachments">有附件</string>
+    <string name="has_project_attachments">所属项目有附件</string>
+    <string name="attachment_title_optional">标题（可选）</string>
+    <string name="attachment_text_or_link">文本或链接</string>
+    <string name="attachment_text_hint">只有一个网址的文本会保存为链接。文本中的网址点按即可打开。</string>
+    <string name="search">搜索</string>
+    <string name="library_nothing">没有其他可附加的内容。</string>
+    <string name="attachments_of_project">来自项目 %1$s</string>
+    <string name="copy_link">复制链接</string>
+    <string name="share">分享</string>
+    <string name="open_in_app">用其他应用打开</string>
+    <string name="open_link">打开链接</string>
+    <string name="attachment_unavailable">无法打开文件：它已在手机上被删除或移动，或者应用失去了对它或其副本的访问权限（例如在另一部手机上恢复备份之后）。请重新附加。</string>
+    <string name="attachment_cant_show">此文件无法在这里显示。请尝试用其他应用打开。</string>
+    <string name="attachment_delete_title">删除附件？</string>
+    <string name="attachment_delete_text">它会从所有附加了它的事项和项目中移除。</string>
+    <string name="no_app_to_open">这部手机上没有应用能打开它。</string>
+    <string name="attachments_settings_hint">附加了什么、用在哪里、清理</string>
+    <string name="attachments_library_hint">文件可以链接到它在手机上的位置，也可以复制到应用中。删除附件会删除应用中的副本，但绝不会删除手机上的文件。未使用的附件已不再附加在任何地方。</string>
+    <string name="delete_unused_count">删除未使用的（%1$d）</string>
+    <string name="delete_all">全部删除</string>
+    <string name="filter_all">全部</string>
+    <string name="filter_unused">未使用</string>
+    <string name="library_empty">还没有附加任何内容。</string>
+    <string name="library_no_unused">全部都在使用中。</string>
+    <string name="attachment_unused">未使用</string>
+    <string name="delete_unused_title">删除未使用的附件？</string>
+    <string name="delete_unused_text">不再被任何事项或项目使用的附件将连同应用中的副本一起删除。手机上的文件会保留。</string>
+    <string name="delete_all_title">删除所有附件？</string>
+    <string name="delete_all_text">所有附件都将被删除，并从所有事项和项目中移除，连同应用中的副本；手机上的文件会保留。此操作无法撤销。</string>
+    <plurals name="attachments_deleted">
+        <item quantity="other">已删除 %1$d 个附件</item>
+    </plurals>
+    <plurals name="attachments_summary">
+        <item quantity="other">%1$d 个附件</item>
+    </plurals>
+    <plurals name="attachment_uses">
+        <item quantity="other">用在 %1$d 处</item>
+    </plurals>
+    <string name="backup_files_hint">附加的文件及其在应用中的副本不在备份里，备份只记录它们的位置：在这部手机上恢复后，它们照常打开。</string>
+    <string name="attach_how_one">如何附加这个文件？</string>
+    <plurals name="attach_how">
+        <item quantity="other">如何附加 %1$d 个文件？</item>
+    </plurals>
+    <string name="storage_link">链接到手机上的文件</string>
+    <string name="storage_link_hint">不占空间。如果文件被删除或移动，附件就打不开了。</string>
+    <string name="storage_copy">复制到应用中</string>
+    <string name="storage_copy_hint">再占用同样大小的空间，但无论原文件怎样都会保留。</string>
+    <string name="storage_ask">每次询问</string>
+    <string name="remember_choice">记住选择</string>
+    <string name="remember_choice_hint">可以在“设置 › 附件”中更改。</string>
+    <string name="attach_files_as">文件附加方式</string>
+    <string name="copies_take">副本占用 %1$s</string>
+    <string name="attachment_copy_mark">应用内副本</string>
+
+    <string name="search_hint">搜索全部</string>
+    <string name="search_clear">清除</string>
+    <string name="search_scope">搜索领域、项目、事项及其备注，以及附加的文本和链接。不搜索文件。</string>
+    <string name="search_nothing">没有找到结果。</string>
+    <string name="search_places">领域和项目</string>
+    <string name="search_items">事项</string>
+    <string name="search_attachments">文本和链接</string>
+    <string name="history_search">搜索历史</string>
+    <string name="history_search_hint">事项、项目或工作</string>
+    <string name="history_search_scope">查找事项、项目或计划外工作，看看哪些日子做过它，用了多少时间。</string>
+    <string name="history_search_nothing">没有找到有历史记录的内容。</string>
+    <string name="history_search_projects">项目</string>
+    <plurals name="history_search_days">
+        <item quantity="other">%d 天</item>
+    </plurals>
+    <string name="expanded">已展开</string>
+    <string name="collapsed">已收起</string>
+    <string name="search_used_in">用于：%1$s</string>
+    <string name="search_unattached">未附加在任何地方</string>
+
+    <string name="delete_sure_title">确定要删除“%1$s”吗？</string>
+    <string name="delete_sure_text">这是最后一次确认。</string>
+
+    <string name="settings_group_day">一天</string>
+    <string name="settings_group_notifications">通知</string>
+    <string name="settings_group_appearance">外观</string>
+    <string name="settings_group_privacy">隐私</string>
+    <string name="settings_group_data">数据</string>
+    <string name="settings_group_app">应用</string>
+
+    <string name="tab_plan">计划</string>
+
+    <string name="sticky_public_title">今天的计划</string>
+    <string name="reminder_public_title">计划中的某项即将开始</string>
+
+    <string name="font">字体</string>
+    <string name="font_system">系统</string>
+    <string name="font_hint">OpenDyslexic 让字母的底部更粗重，不容易看反或混淆；一些有阅读障碍的读者觉得它更易读。</string>
+</resources>

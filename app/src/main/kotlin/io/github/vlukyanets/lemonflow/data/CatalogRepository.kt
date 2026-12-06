@@ -165,6 +165,14 @@ class CatalogRepository(
     suspend fun item(id: String): ItemEntity? = db().catalogDao().item(id)
 
     /**
+     * CAT-14: a new, unsaved item with every field of [sourceId] (same project), waiting in the
+     * backlog. An "every N days" rhythm counts again from the day it is saved; null if the
+     * source is gone.
+     */
+    suspend fun draftCopy(sourceId: String): ItemEntity? =
+        item(sourceId)?.copy(id = newId(), state = ItemState.BACKLOG, recurrenceAnchorDate = null)
+
+    /**
      * CAT-11, quick add: saves a one-off item with only a title in the "Unsorted" project and
      * returns its id. The project, in an area of the same name, is made on first use and found
      * again by its id in settings, so the owner may rename or move it; one archived or deleted is

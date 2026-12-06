@@ -143,7 +143,7 @@ private fun HitRow(hit: SearchHit, onClick: () -> Unit) {
 
 /** The snippet with its hits in bold, in the accent colour. */
 @Composable
-private fun marked(snippet: Snippet): AnnotatedString {
+internal fun marked(snippet: Snippet): AnnotatedString {
     val accent = MaterialTheme.colorScheme.primary
     return remember(snippet, accent) {
         buildAnnotatedString {

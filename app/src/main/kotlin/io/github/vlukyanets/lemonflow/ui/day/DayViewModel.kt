@@ -11,6 +11,10 @@ import io.github.vlukyanets.lemonflow.domain.model.ProjectId
 import io.github.vlukyanets.lemonflow.data.db.DayTemplateSummary
 import io.github.vlukyanets.lemonflow.data.db.ItemEntity
 import io.github.vlukyanets.lemonflow.data.db.PlannedItemWithItem
+import io.github.vlukyanets.lemonflow.data.db.TemplateItemWithTitle
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import io.github.vlukyanets.lemonflow.data.key
 import io.github.vlukyanets.lemonflow.data.plannedItemId
 import io.github.vlukyanets.lemonflow.data.recurrence
@@ -18,6 +22,7 @@ import io.github.vlukyanets.lemonflow.data.fixedTime
 import io.github.vlukyanets.lemonflow.data.fixedEndTime
 import io.github.vlukyanets.lemonflow.data.planRows
 import io.github.vlukyanets.lemonflow.domain.catalog.Due
+import io.github.vlukyanets.lemonflow.domain.plan.PlanningRules
 import io.github.vlukyanets.lemonflow.domain.day.DaySchedule
 import io.github.vlukyanets.lemonflow.domain.model.Attention
 import io.github.vlukyanets.lemonflow.domain.model.BackgroundRunId
@@ -41,6 +46,7 @@ import io.github.vlukyanets.lemonflow.domain.day.DaySummary
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -150,13 +156,21 @@ data class DayUiState(
     /** Null on tomorrow's plan: only today is tracked. */
     val focus: FocusUi?,
     val overflowAmount: Duration,
+    /** PLAN-11: every stretch until close that nothing takes. */
     val freeTime: Duration,
+    /** PLAN-11: when the last timed item ends; null with nothing left or when the plan overflows. */
+    val endsAt: Instant? = null,
+    val endsApproximate: Boolean = true,
     val entryDay: EntryDay,
     /** PLAN-11, the summary line: items on the day, how many are done, focus time tracked, timed minutes planned. */
     val itemCount: Int = 0,
     val doneCount: Int = 0,
     val trackedTotal: Duration = Duration.ZERO,
     val plannedTotal: Duration = Duration.ZERO,
+    /** PLAN-4: the catalog items on the day that may go on it once more (recurring, occasional). */
+    val repeatable: Set<String> = emptySet(),
+    /** REM-6: the planned items that ring an alarm at their fixed time. */
+    val alarms: Set<PlannedItemId> = emptySet(),
 ) {
     val isToday: Boolean get() = choice == DayChoice.TODAY
 }
@@ -166,8 +180,14 @@ data class SheetItem(
     val item: ItemEntity,
     val path: String,
     val due: Boolean,
-    val onSelectedDay: Boolean,
-)
+    /** How many times the item is on the selected day already. */
+    val onDay: Int,
+) {
+    val onSelectedDay: Boolean get() = onDay > 0
+
+    /** PLAN-4: a tap adds it (once more, unless it is a one-off item already on the day). */
+    val addable: Boolean get() = onDay == 0 || PlanningRules.repeatsInDay(item.kind)
+}
 
 sealed interface DayMessage {
     data class Moved(val date: LocalDate) : DayMessage
@@ -187,7 +207,10 @@ sealed interface DayMessage {
     data object TemplateAddedNothing : DayMessage
 }
 
-enum class UndoKind { REMOVED, DONE, ENTRY_DELETED, MOVED_TO_TOMORROW, FROM_TEMPLATE }
+/** PLAN-13: a template being edited: its name and items, written only on Save. */
+data class TemplateDraft(val id: String, val name: String, val items: List<TemplateItemWithTitle>)
+
+enum class UndoKind { REMOVED, DONE, ENTRY_DELETED, MOVED_TO_TOMORROW, FROM_TEMPLATE, ADDED_AGAIN }
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class DayViewModel(private val app: AppContainer) : ViewModel() {
@@ -195,7 +218,7 @@ class DayViewModel(private val app: AppContainer) : ViewModel() {
     private val choice = MutableStateFlow(DayChoice.TODAY)
     private val today = MutableStateFlow<LocalDate?>(null)
 
-    /** Recompute once a minute while the screen is shown (spec: Live schedule, Recompute). */
+    /** A recompute now, after a command (spec: Live schedule, Recompute). */
     private val tick = MutableStateFlow(0L)
 
     private val messageChannel = Channel<DayMessage>(Channel.BUFFERED)
@@ -204,12 +227,18 @@ class DayViewModel(private val app: AppContainer) : ViewModel() {
     init {
         // A tap on the sticky notification opens Today, also when Tomorrow was shown.
         viewModelScope.launch { app.openTodayRequests.drop(1).collect { choice.value = DayChoice.TODAY } }
-        viewModelScope.launch {
-            while (true) {
-                runCatching { today.value = app.days.refresh() }
-                tick.value = app.clock.millis()
-                delay(60_000 - app.clock.millis() % 60_000)
-            }
+    }
+
+    /**
+     * Which day is today (one may have closed) and a recompute, at once and then on every
+     * minute. Part of [state], so it runs only while the screen is shown: in the background the
+     * app does no work of its own.
+     */
+    private val minutes: Flow<Unit> = flow {
+        while (true) {
+            runCatching { today.value = app.days.refresh() }
+            emit(Unit)
+            delay(60_000 - app.clock.millis() % 60_000)
         }
     }
 
@@ -218,19 +247,19 @@ class DayViewModel(private val app: AppContainer) : ViewModel() {
             .flatMapLatest { date -> combine(app.days.observeDay(date), app.catalog.observe()) { d, c -> d to c } }
 
     // The choice is derived from the loaded day, so a switch never shows one day's data under the other's tab.
-    val state: StateFlow<DayUiState?> = combine(dayFlow, today.filterNotNull(), tick) { (day, catalog), t, _ ->
+    val state: StateFlow<DayUiState?> = combine(dayFlow, today.filterNotNull(), tick, minutes) { (day, catalog), t, _, _ ->
         build(day, catalog, t, if (day.date == t) DayChoice.TODAY else DayChoice.TOMORROW, app.clock.instant())
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** Catalog items for the add-sheet of the selected day. */
     val sheet: StateFlow<List<SheetItem>> = combine(dayFlow, choice) { (day, catalog), _ ->
-        val onDay = day.rows.mapTo(HashSet()) { it.item.id }
+        val onDay = day.rows.groupingBy { it.item.id }.eachCount()
         catalog.plannable().map { item ->
             SheetItem(
                 item = item,
                 path = pathOf(catalog, item.projectId),
                 due = Due.isDue(item.kind, item.state, item.recurrence(), item.scheduledDate?.let(LocalDate::parse), day.date),
-                onSelectedDay = item.id in onDay,
+                onDay = onDay[item.id] ?: 0,
             )
         }.sortedWith(compareByDescending<SheetItem> { it.due }.thenBy { it.path }.thenBy { it.item.title.lowercase() })
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
@@ -351,11 +380,16 @@ class DayViewModel(private val app: AppContainer) : ViewModel() {
             focus = focus,
             overflowAmount = schedule.overflowAmount,
             freeTime = schedule.freeTime,
+            endsAt = schedule.endsAt,
+            // A fixed item last ends when it ends; anything else moves with the plan.
+            endsApproximate = schedule.slots.lastOrNull()?.item?.let { last -> timed.firstOrNull { it.id == last }?.fixedTime == null } ?: true,
             entryDay = entryDay(day, catalog),
             itemCount = summary.items,
             doneCount = summary.done,
             trackedTotal = summary.tracked,
             plannedTotal = Duration.ofMinutes(timed.sumOf { (it.plannedMinutes ?: 0).toLong() }),
+            repeatable = day.rows.filter { PlanningRules.repeatsInDay(it.item.kind) }.mapTo(HashSet()) { it.item.id },
+            alarms = day.rows.filter { it.item.alarm && it.planned.fixedTime != null }.mapTo(HashSet()) { plannedItemId(it.planned.id) },
         )
     }
 
@@ -378,8 +412,9 @@ class DayViewModel(private val app: AppContainer) : ViewModel() {
 
     fun add(item: ItemEntity) = run {
         val date = selectedDate() ?: return@run
-        val message = when (val outcome = app.days.addItem(item.id, date)) {
-            AddOutcome.Add -> null
+        val (outcome, undo) = app.days.addItemUndoable(item.id, date)
+        val message = when (outcome) {
+            AddOutcome.Add -> undo?.let { DayMessage.Undoable(UndoKind.ADDED_AGAIN, it) }
             is AddOutcome.MoveFrom -> DayMessage.Moved(date)
             AddOutcome.AlreadyOnDay -> DayMessage.AlreadyOnDay
             is AddOutcome.Refused -> DayMessage.Refused
@@ -414,6 +449,12 @@ class DayViewModel(private val app: AppContainer) : ViewModel() {
     }
 
     fun remove(id: PlannedItemId) = run { app.days.remove(id)?.let { offerUndo(UndoKind.REMOVED, it) } }
+
+    /** PLAN-4: the row's item once more on its day, with undo. */
+    fun addAgain(id: PlannedItemId) = run {
+        val undo = app.days.addAgain(id)
+        if (undo != null) offerUndo(UndoKind.ADDED_AGAIN, undo) else messageChannel.send(DayMessage.Refused)
+    }
 
     private suspend fun offerUndo(what: UndoKind, snapshot: UndoSnapshot) = messageChannel.send(DayMessage.Undoable(what, snapshot))
 
@@ -468,9 +509,40 @@ class DayViewModel(private val app: AppContainer) : ViewModel() {
         if (undo != null) offerUndo(UndoKind.FROM_TEMPLATE, undo) else messageChannel.send(DayMessage.TemplateAddedNothing)
     }
 
-    fun renameTemplate(id: String, name: String) = run { app.days.renameTemplate(id, name.trim()) }
+    /** The template open in the editor; Compose state, so a typed character reaches its name field at once. */
+    var templateDraft by mutableStateOf<TemplateDraft?>(null)
+        private set
 
-    fun deleteTemplate(id: String) = run { app.days.deleteTemplate(id) }
+    fun editTemplate(template: DayTemplateSummary) = run {
+        templateDraft = TemplateDraft(template.id, template.name, app.days.templateItems(template.id))
+    }
+
+    fun changeDraft(draft: TemplateDraft) {
+        if (templateDraft?.id == draft.id) templateDraft = draft
+    }
+
+    /** The shown day's plan, as it is now, replaces the draft's items. */
+    fun takeDayIntoDraft() = run {
+        val date = state.value?.date ?: return@run
+        val items = app.days.dayAsTemplate(date)
+        templateDraft?.let { templateDraft = it.copy(items = items) }
+    }
+
+    fun closeDraft() {
+        templateDraft = null
+    }
+
+    fun saveDraft() {
+        val draft = templateDraft ?: return
+        templateDraft = null
+        run { app.days.updateTemplate(draft.id, draft.name.trim(), draft.items.map { it.row }) }
+    }
+
+    fun deleteDraft() {
+        val draft = templateDraft ?: return
+        templateDraft = null
+        run { app.days.deleteTemplate(draft.id) }
+    }
 
     fun setDone(id: PlannedItemId, done: Boolean) = run {
         val snapshot = app.days.setDone(id, done)

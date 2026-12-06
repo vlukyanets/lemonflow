@@ -52,6 +52,7 @@ import io.github.vlukyanets.lemonflow.ui.catalog.ItemEditorScreen
 import io.github.vlukyanets.lemonflow.ui.catalog.UpcomingScreen
 import io.github.vlukyanets.lemonflow.ui.day.DayScreen
 import io.github.vlukyanets.lemonflow.ui.history.HistoryScreen
+import io.github.vlukyanets.lemonflow.ui.history.HistorySearchScreen
 import io.github.vlukyanets.lemonflow.ui.lock.isAppCovered
 import io.github.vlukyanets.lemonflow.ui.search.SearchScreen
 import io.github.vlukyanets.lemonflow.ui.search.SearchTarget
@@ -66,13 +67,15 @@ sealed interface Screen {
     data object Settings : Screen
     data object About : Screen
     data object Licenses : Screen
-    data class ItemEditor(val itemId: String?, val projectId: String?) : Screen
+    /** [copyOf]: a new item filled in from that one (CAT-14). */
+    data class ItemEditor(val itemId: String?, val projectId: String?, val copyOf: String? = null) : Screen
     data class History(val date: LocalDate) : Screen
     data class Attachments(val owner: AttachmentOwner) : Screen
     data class AttachmentViewer(val attachmentId: String) : Screen
     data object AttachmentLibrary : Screen
     data object Upcoming : Screen
     data object Search : Screen
+    data object HistorySearch : Screen
 
     /** The tab a main screen belongs to; null for the screens opened from them. */
     val tab: Tab?
@@ -89,11 +92,12 @@ sealed interface Screen {
         Catalog -> "catalog"
         Upcoming -> "upcoming"
         Search -> "search"
+        HistorySearch -> "history-search"
         Settings -> "settings"
         About -> "about"
         Licenses -> "licenses"
         AttachmentLibrary -> "library"
-        is ItemEditor -> "item|${itemId.orEmpty()}|${projectId.orEmpty()}"
+        is ItemEditor -> "item|${itemId.orEmpty()}|${projectId.orEmpty()}|${copyOf.orEmpty()}"
         is History -> "history|$date"
         is Attachments -> "attachments|${if (owner is AttachmentOwner.Item) "item" else "project"}|${owner.id}"
         is AttachmentViewer -> "attachment|$attachmentId"
@@ -104,6 +108,7 @@ sealed interface Screen {
             value == "catalog" -> Catalog
             value == "upcoming" -> Upcoming
             value == "search" -> Search
+            value == "history-search" -> HistorySearch
             value == "settings" -> Settings
             value == "about" -> About
             value == "licenses" -> Licenses
@@ -112,7 +117,7 @@ sealed interface Screen {
                 Attachments(if (it[1] == "item") AttachmentOwner.Item(it[2]) else AttachmentOwner.Project(it[2]))
             }
             value.startsWith("attachment|") -> AttachmentViewer(value.removePrefix("attachment|"))
-            value.startsWith("item|") -> value.split("|").let { ItemEditor(it[1].ifEmpty { null }, it[2].ifEmpty { null }) }
+            value.startsWith("item|") -> value.split("|").let { ItemEditor(it[1].ifEmpty { null }, it[2].ifEmpty { null }, it.getOrNull(3)?.ifEmpty { null }) }
             value.startsWith("history|") -> History(LocalDate.parse(value.removePrefix("history|")))
             else -> Day
         }
@@ -283,12 +288,29 @@ fun AppNavigation() {
                         key.date,
                         onOpenDate = { if (backStack.last() == key) openHistoryDate(it) },
                         onOpenToday = { back(key, Move.LATER) },
+                        onOpenSearch = { go(key, Screen.HistorySearch) },
                         tabs = { TabIslandSpace(Tab.HISTORY) },
+                    )
+                }
+                // DAY-11: a day picked opens in History in place of the search and the day below
+                // it; today's opens the day screen.
+                entry<Screen.HistorySearch> { key ->
+                    HistorySearchScreen(
+                        onBack = { back(key) },
+                        onOpenDay = { date ->
+                            if (backStack.last() == key) {
+                                scope.launch {
+                                    val today = runCatching { container.days.refresh() }.getOrNull() ?: return@launch
+                                    if (backStack.last() == key) showTab(if (date < today) Screen.History(date) else null, how = null)
+                                }
+                            }
+                        },
                     )
                 }
                 entry<Screen.Catalog> { key ->
                     CatalogScreen(
                         onEditItem = { itemId, projectId -> go(key, Screen.ItemEditor(itemId, projectId)) },
+                        onCopyItem = { go(key, Screen.ItemEditor(null, null, copyOf = it)) },
                         onOpenAttachments = { go(key, Screen.Attachments(AttachmentOwner.Project(it))) },
                         onOpenUpcoming = { go(key, Screen.Upcoming) },
                         onOpenSearch = { go(key, Screen.Search) },
@@ -317,6 +339,7 @@ fun AppNavigation() {
                     ItemEditorScreen(
                         key.itemId,
                         key.projectId,
+                        key.copyOf,
                         onDone = { back(key) },
                         onOpenAttachment = { go(key, Screen.AttachmentViewer(it)) },
                         onUnsaved = { check -> unsaved[key] = check },

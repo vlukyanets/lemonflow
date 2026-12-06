@@ -31,6 +31,8 @@ data class PlanRow(
      * planned minutes come from; alone it is the time the item should be done by.
      */
     val fixedEnd: Instant? = null,
+    /** REM-6: the item rings an alarm at [fixedStart] in place of its reminder. */
+    val alarm: Boolean = false,
 ) {
     /** In the timed list: timed focus items, whatever their status. */
     val isTimed: Boolean get() = measure == Measure.DURATION && attention == Attention.FOCUS

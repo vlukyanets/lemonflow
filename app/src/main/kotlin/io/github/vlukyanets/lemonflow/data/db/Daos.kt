@@ -122,6 +122,9 @@ interface CatalogDao {
 /** A planned item and the catalog item it is. */
 data class PlannedItemRef(val id: String, val itemId: String)
 
+/** A catalog item on a day's plan and how that day ended for it (DAY-11). */
+data class PlannedDayRow(val itemId: String, val logicalDate: String, val status: PlannedStatus)
+
 /** A planned item with its catalog item. */
 data class PlannedItemWithItem(
     @Embedded val planned: PlannedItemEntity,
@@ -160,9 +163,17 @@ interface DayDao {
     @Query("SELECT MAX(logicalDate) FROM day_plan WHERE closedAtMillis IS NOT NULL")
     suspend fun lastClosedDate(): String?
 
-    /** DAY-10: every finished focus entry, oldest first. */
-    @Query("SELECT * FROM time_entry WHERE endMillis IS NOT NULL ORDER BY startMillis")
-    suspend fun finishedEntries(): List<TimeEntryEntity>
+    /** DAY-10: the finished focus entries of the logical days [from]...[to] ("yyyy-MM-dd", both included), oldest first. */
+    @Query("SELECT * FROM time_entry WHERE endMillis IS NOT NULL AND logicalDate BETWEEN :from AND :to ORDER BY startMillis")
+    suspend fun finishedEntries(from: String, to: String): List<TimeEntryEntity>
+
+    /** DAY-11: every focus entry, the running one included. */
+    @Query("SELECT * FROM time_entry")
+    suspend fun allEntries(): List<TimeEntryEntity>
+
+    /** DAY-11: every planned item with its day and how that day ended for it. */
+    @Query("SELECT p.itemId, d.logicalDate, p.status FROM planned_item p JOIN day_plan d ON d.id = p.dayPlanId")
+    suspend fun plannedDays(): List<PlannedDayRow>
 
     /** DAY-10: which catalog item each planned item is. */
     @Query("SELECT id, itemId FROM planned_item")

@@ -2,6 +2,7 @@ package io.github.vlukyanets.lemonflow.data
 
 import io.github.vlukyanets.lemonflow.data.db.LemonFlowDatabase
 import io.github.vlukyanets.lemonflow.domain.day.Csv
+import io.github.vlukyanets.lemonflow.domain.day.DateRange
 import io.github.vlukyanets.lemonflow.domain.model.EntryKind
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -30,9 +31,10 @@ class HistoryExport(private val db: suspend () -> LemonFlowDatabase, private val
         const val BYTE_ORDER_MARK = 0xFEFF
     }
 
-    suspend fun write(output: OutputStream, labels: HistoryCsvLabels, zone: ZoneId = ZoneId.systemDefault()) {
+    /** [range]: the logical days to export, null for all. */
+    suspend fun write(output: OutputStream, labels: HistoryCsvLabels, range: DateRange?, zone: ZoneId = ZoneId.systemDefault()) {
         val dao = db().dayDao()
-        val entries = dao.finishedEntries()
+        val entries = dao.finishedEntries(range?.from?.toString() ?: "0000-01-01", range?.to?.toString() ?: "9999-12-31")
         val itemOfPlanned = dao.plannedItemRefs().associate { it.id to it.itemId }
         val all = catalog.observe().first()
         val items = all.items.associateBy { it.id }

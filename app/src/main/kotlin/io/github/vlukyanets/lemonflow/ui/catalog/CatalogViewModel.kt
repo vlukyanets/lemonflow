@@ -230,13 +230,6 @@ class CatalogViewModel(private val app: AppContainer) : ViewModel() {
         if (!app.catalog.moveProject(id, areaId, parentId)) messageChannel.send(CatalogMessage.CannotMove)
     }
 
-    /** Projects a project may move under: everything outside its own subtree (CAT-2). */
-    fun projectTargets(project: ProjectEntity): List<ProjectEntity> {
-        val catalog = state.value?.catalog ?: return emptyList()
-        val subtree = catalog.tree.subtree(projectId(project.id)).mapTo(HashSet()) { it.value.toString() }
-        return catalog.projects.filter { it.id !in subtree && !catalog.isProjectArchived(it.id) }
-    }
-
     // Items (CAT-5, CAT-6)
 
     fun moveItem(item: ItemEntity, projectId: String) = run { app.catalog.saveItem(item.copy(projectId = projectId)) }

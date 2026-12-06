@@ -3,6 +3,7 @@ package io.github.vlukyanets.lemonflow.ui.settings
 import android.app.LocaleManager
 import android.content.Intent
 import android.os.LocaleList
+import java.util.Locale
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.AlertDialog
@@ -426,13 +427,20 @@ internal fun GroupHeader(title: String, first: Boolean = false) {
     )
 }
 
-/** The languages the app is translated into (res/xml/locales_config.xml); "" follows the system. */
-private val LANGUAGES = listOf("", "en", "ru", "uk")
+/**
+ * The languages the app is translated into (res/xml/locales_config.xml); "" follows the system.
+ * Chinese is Simplified only (values-b+zh+Hans): Traditional Chinese readers get English.
+ */
+private val LANGUAGES = listOf("", "en", "ru", "uk", "zh-Hans")
 
-/** The app's own language tag, or "" when it follows the system. */
+/**
+ * The app's own language tag, or "" when it follows the system. Matched by language alone: the
+ * system's app settings may set "zh-CN" where this screen sets "zh-Hans".
+ */
 private fun appLanguage(locales: LocaleManager): String {
     val chosen = locales.applicationLocales
-    return if (chosen.isEmpty) "" else chosen[0].language.takeIf { it in LANGUAGES }.orEmpty()
+    if (chosen.isEmpty) return ""
+    return LANGUAGES.firstOrNull { it.isNotEmpty() && Locale.forLanguageTag(it).language == chosen[0].language }.orEmpty()
 }
 
 /** Each language in its own words, so it can be found whatever the current one is. */
@@ -442,6 +450,7 @@ private fun languageName(tag: String): String = stringResource(
         "en" -> R.string.language_en
         "ru" -> R.string.language_ru
         "uk" -> R.string.language_uk
+        "zh-Hans" -> R.string.language_zh
         else -> R.string.language_system
     },
 )
@@ -479,6 +488,7 @@ private fun LanguageFlag(tag: String, modifier: Modifier = Modifier) {
             }
             "ru" -> Text(flag("RU"), style = style)
             "uk" -> Text(flag("UA"), style = style)
+            "zh-Hans" -> Text(flag("CN"), style = style)
             // The globe, centred in a flag's width so the names still line up.
             else -> Box(contentAlignment = Alignment.Center) {
                 Text(flag("UA"), style = style, modifier = Modifier.alpha(0f))

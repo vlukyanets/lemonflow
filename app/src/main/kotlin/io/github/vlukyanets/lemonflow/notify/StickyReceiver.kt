@@ -5,7 +5,11 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import io.github.vlukyanets.lemonflow.AppContainer
+import io.github.vlukyanets.lemonflow.data.key
 import io.github.vlukyanets.lemonflow.data.plannedItemId
+import io.github.vlukyanets.lemonflow.domain.day.Reminder
+import io.github.vlukyanets.lemonflow.domain.day.ReminderKind
+import io.github.vlukyanets.lemonflow.domain.model.PlannedItemId
 import io.github.vlukyanets.lemonflow.ui.appContainer
 import kotlinx.coroutines.launch
 import java.time.Instant
@@ -29,6 +33,11 @@ class StickyReceiver : BroadcastReceiver() {
                 ACTION_RESUME, ACTION_START -> item?.let { app.days.start(it) }
                 ACTION_START_RUN -> item?.let { app.days.startRun(it) }
                 ACTION_REMIND -> app.reminders.fire(Instant.ofEpochMilli(intent.getLongExtra(EXTRA_AFTER, 0)))
+                ACTION_SNOOZE -> item?.let {
+                    app.reminders.snooze(it, Instant.ofEpochMilli(intent.getLongExtra(EXTRA_START, 0)), intent.getBooleanExtra(EXTRA_ALARM, false))
+                }
+                ACTION_ALARM_STOP -> item?.let { app.reminders.stopAlarm(it) }
+                ACTION_SNOOZE_ENDED -> item?.let { app.reminders.snoozeEnded(it, Instant.ofEpochMilli(intent.getLongExtra(EXTRA_START, 0))) }
                 else -> Unit // ACTION_REPOST, ACTION_REFRESH: just post again.
             }
         }
@@ -51,8 +60,40 @@ class StickyReceiver : BroadcastReceiver() {
 
         /** The reminder alarm; [EXTRA_AFTER] is when it was set (epoch millis). */
         const val ACTION_REMIND = "io.github.vlukyanets.lemonflow.action.REMIND"
+        /** REM-5: the reminder's "Remind in 5 min" button, and the alarm that ends the snooze; [EXTRA_START] is the item's start. */
+        const val ACTION_SNOOZE = "io.github.vlukyanets.lemonflow.action.SNOOZE"
+        const val ACTION_SNOOZE_ENDED = "io.github.vlukyanets.lemonflow.action.SNOOZE_ENDED"
+
+        /** REM-7: the alarm's Stop button; it only silences the alarm. */
+        const val ACTION_ALARM_STOP = "io.github.vlukyanets.lemonflow.action.ALARM_STOP"
+        const val EXTRA_START = "start"
         const val EXTRA_ITEM = "item"
         const val EXTRA_AFTER = "after"
+
+        /** On [ACTION_SNOOZE]: the snoozed reminder is an alarm (REM-7). */
+        const val EXTRA_ALARM = "alarm"
+
+        /** REM-5, REM-7: "Remind in 5 min" or, for an alarm, "Snooze 5 min". */
+        fun snooze(context: Context, reminder: Reminder): Intent = Intent(context, StickyReceiver::class.java)
+            .setAction(ACTION_SNOOZE)
+            .putExtra(EXTRA_ITEM, reminder.item.key())
+            .putExtra(EXTRA_START, reminder.start.toEpochMilli())
+            .putExtra(EXTRA_ALARM, reminder.alarm)
+
+        fun stopAlarm(context: Context, item: PlannedItemId): Intent = Intent(context, StickyReceiver::class.java)
+            .setAction(ACTION_ALARM_STOP)
+            .putExtra(EXTRA_ITEM, item.key())
+
+        /** REM-2: the reminder's (or the alarm's) Start or Done. */
+        fun act(context: Context, reminder: Reminder): Intent = Intent(context, StickyReceiver::class.java)
+            .setAction(
+                when (reminder.kind) {
+                    ReminderKind.FOCUS -> ACTION_START
+                    ReminderKind.BACKGROUND -> ACTION_START_RUN
+                    ReminderKind.CHECK -> ACTION_DONE
+                },
+            )
+            .putExtra(EXTRA_ITEM, reminder.item.key())
     }
 }
 

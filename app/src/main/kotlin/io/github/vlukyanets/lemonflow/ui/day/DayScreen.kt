@@ -161,6 +161,7 @@ private fun DayScreen(onOpenCatalog: () -> Unit, onOpenHistory: (LocalDate) -> U
         UndoKind.ENTRY_DELETED to stringResource(R.string.message_entry_deleted),
         UndoKind.MOVED_TO_TOMORROW to stringResource(R.string.message_moved_tomorrow),
         UndoKind.FROM_TEMPLATE to stringResource(R.string.message_template_applied),
+        UndoKind.ADDED_AGAIN to stringResource(R.string.message_added_again),
     )
     val templateSavedText = stringResource(R.string.message_template_saved)
     val templateNothingText = stringResource(R.string.message_template_nothing)
@@ -199,17 +200,21 @@ private fun DayScreen(onOpenCatalog: () -> Unit, onOpenHistory: (LocalDate) -> U
                     LockNowAction()
                     if (state?.closed == false) {
                         IconAction(R.drawable.ic_add, stringResource(R.string.add_to_day), { showSheet = true })
-                        IconAction(R.drawable.ic_more_vert, stringResource(R.string.more), { dayMenu = true })
-                        DropdownMenu(expanded = dayMenu, onDismissRequest = { dayMenu = false }) {
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.template_save)) },
-                                enabled = (state?.itemCount ?: 0) > 0,
-                                onClick = { dayMenu = false; savingTemplate = true },
-                            )
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.template_apply)) },
-                                onClick = { dayMenu = false; showTemplates = true },
-                            )
+                        // The Box anchors the menu to the ⋮ button; straight in the actions row it
+                        // opened under the + button.
+                        Box {
+                            IconAction(R.drawable.ic_more_vert, stringResource(R.string.more), { dayMenu = true })
+                            DropdownMenu(expanded = dayMenu, onDismissRequest = { dayMenu = false }) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.template_save)) },
+                                    enabled = (state?.itemCount ?: 0) > 0,
+                                    onClick = { dayMenu = false; savingTemplate = true },
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.template_apply)) },
+                                    onClick = { dayMenu = false; showTemplates = true },
+                                )
+                            }
                         }
                     }
                 },
@@ -255,9 +260,19 @@ private fun DayScreen(onOpenCatalog: () -> Unit, onOpenHistory: (LocalDate) -> U
             TemplatesDialog(
                 templates = templates,
                 onApply = { id -> vm.applyTemplate(id); showTemplates = false },
-                onRename = vm::renameTemplate,
-                onDelete = vm::deleteTemplate,
+                onEdit = vm::editTemplate,
                 onDismiss = { showTemplates = false },
+            )
+        }
+        vm.templateDraft?.let { draft ->
+            TemplateEditorDialog(
+                draft = draft,
+                dayHasItems = (state?.itemCount ?: 0) > 0,
+                onChange = vm::changeDraft,
+                onTakeDay = vm::takeDayIntoDraft,
+                onSave = vm::saveDraft,
+                onDelete = vm::deleteDraft,
+                onDismiss = vm::closeDraft,
             )
         }
     }
@@ -485,12 +500,17 @@ private fun Summary(state: DayUiState, onMoveOverflow: () -> Unit) {
         }
         // PLAN-11: the day at a glance. Today counts what is done and tracked, tomorrow what is planned.
         if (state.itemCount > 0) {
+            val summary = if (state.isToday) {
+                stringResource(R.string.summary_today, state.doneCount, state.itemCount, durationText(state.trackedTotal))
+            } else {
+                stringResource(R.string.summary_tomorrow, state.itemCount, durationText(state.plannedTotal))
+            }
+            // When the last timed item ends; a forecast ("~") unless it is a fixed item's end.
+            val ends = state.endsAt?.takeIf { !state.closed }?.let {
+                stringResource(R.string.summary_ends, (if (state.endsApproximate) "~" else "") + timeText(it))
+            }
             Text(
-                if (state.isToday) {
-                    stringResource(R.string.summary_today, state.doneCount, state.itemCount, durationText(state.trackedTotal))
-                } else {
-                    stringResource(R.string.summary_tomorrow, state.itemCount, durationText(state.plannedTotal))
-                },
+                listOfNotNull(summary, ends).joinDetails(),
                 style = MaterialTheme.typography.bodySmall.merge(TabularFigures),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -622,7 +642,7 @@ private fun TimedRow(row: TimedRowUi, state: DayUiState, vm: DayViewModel, onEdi
                 .combinedClickable(enabled = !state.closed, onClick = { menu = true }, onLongClick = { menu = true })
                 .padding(vertical = 8.dp),
         ) {
-            TitleWithMark(row.itemId) {
+            TitleWithMark(row.itemId, row.id in state.alarms) {
                 Text(
                     row.title,
                     style = MaterialTheme.typography.bodyLarge,
@@ -631,9 +651,7 @@ private fun TimedRow(row: TimedRowUi, state: DayUiState, vm: DayViewModel, onEdi
                     modifier = it,
                 )
             }
-            if (row.path.isNotEmpty()) {
-                Text(row.path, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
+            PathText(row.path)
             val (info, problem) = timedInfo(row, state.now)
             Text(
                 info,
@@ -686,7 +704,9 @@ private fun timedInfo(row: TimedRowUi, now: Instant): Pair<String, Boolean> {
         first != null && first.overBy > Duration.ZERO -> stringResource(R.string.over_by, durationText(first.overBy)) to true
         // Every part of an item split around a fixed one (FIX-3), then "late by" for a fixed one (FIX-5).
         first != null -> {
-            val ranges = row.slots.map { timeRangeText(it.start, it.end) }.joinToString(", ")
+            // FIX-4: a flexible item not started yet moves with the plan: its times are a forecast.
+            val approximate = row.fixedTime == null && row.tracked.isZero && !row.running
+            val ranges = (if (approximate) "~" else "") + row.slots.map { timeRangeText(it.start, it.end) }.joinToString(", ")
             val late = first.lateBy.takeIf { it.toMinutes() > 0 }?.let { stringResource(R.string.late_by, durationText(it)) }
             // FIX-7: a "to" time alone is a deadline the schedule may miss.
             val deadline = row.fixedEndTime?.takeIf { row.fixedTime == null }?.let { to ->
@@ -732,6 +752,10 @@ private fun PlannedMenu(
             text = { Text(stringResource(if (state.isToday) R.string.move_to_tomorrow else R.string.move_to_today)) },
             onClick = { onDismiss(); vm.moveToOtherDay(id) },
         )
+        // PLAN-4: a recurring or occasional item once more, such as the drive back.
+        if (itemId in state.repeatable) {
+            DropdownMenuItem(text = { Text(stringResource(R.string.add_again)) }, onClick = { onDismiss(); vm.addAgain(id) })
+        }
         DropdownMenuItem(text = { Text(stringResource(R.string.remove)) }, onClick = { onDismiss(); vm.remove(id) })
     }
 }
@@ -745,9 +769,10 @@ private fun BackgroundRow(row: BackgroundRowUi, state: DayUiState, vm: DayViewMo
     val running = run?.isRunning == true
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(start = 16.dp)) {
         Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
-            TitleWithMark(row.itemId) {
+            TitleWithMark(row.itemId, row.id in state.alarms) {
                 Text(row.title, style = MaterialTheme.typography.bodyLarge, textDecoration = if (row.done) TextDecoration.LineThrough else null, modifier = it)
             }
+            PathText(row.path)
             val info = when {
                 row.done -> stringResource(R.string.done)
                 run != null && run.shouldBeReady(state.now) -> stringResource(R.string.should_be_ready)
@@ -798,11 +823,27 @@ private fun windowText(from: LocalTime?, to: LocalTime?): String? = when {
     else -> null
 }
 
-/** A row's title, with a paperclip after it when the item has attachments. */
+/** A row's project path ("Area / Project"), under its title; the same in every group of the day. */
 @Composable
-private fun TitleWithMark(itemId: String, title: @Composable (Modifier) -> Unit) {
+private fun PathText(path: String) {
+    if (path.isNotEmpty()) {
+        Text(path, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/** A row's title, with an alarm clock (REM-6) and a paperclip after it when the item has them. */
+@Composable
+private fun TitleWithMark(itemId: String, alarm: Boolean, title: @Composable (Modifier) -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         title(Modifier.weight(1f, fill = false))
+        if (alarm) {
+            Icon(
+                painterResource(R.drawable.ic_alarm),
+                contentDescription = stringResource(R.string.alarm),
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(start = 6.dp).size(16.dp),
+            )
+        }
         LocalAttachmentMarks.current.ofItem(itemId)?.let { AttachmentMark(it, Modifier.padding(start = 6.dp)) }
     }
 }
@@ -820,7 +861,7 @@ private fun CheckRow(row: CheckRowUi, state: DayUiState, vm: DayViewModel) {
             modifier = Modifier.labelled(stringResource(R.string.done_item, row.title)),
         )
         Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
-            TitleWithMark(row.itemId) {
+            TitleWithMark(row.itemId, row.id in state.alarms) {
                 Text(
                     row.title,
                     style = MaterialTheme.typography.bodyLarge,
@@ -828,6 +869,7 @@ private fun CheckRow(row: CheckRowUi, state: DayUiState, vm: DayViewModel) {
                     modifier = it,
                 )
             }
+            PathText(row.path)
             row.fixedTime?.let {
                 Text(stringResource(R.string.at_time, timeText(it)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }

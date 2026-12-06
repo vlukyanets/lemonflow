@@ -215,6 +215,37 @@ class ScheduleEngineTest {
         val schedule = build(now = "15:00", items = emptyList())
 
         assertEquals(min(240), schedule.freeTime)
+        assertEquals(null, schedule.endsAt)
+    }
+
+    @Test
+    fun `the wait before a fixed item is free time too, its buffers are not`() {
+        val schedule = build(now = "08:00", items = listOf(item(b, 60), item(c, 30, fixed = "15:00")))
+
+        assertEquals(listOf(at("09:00") to at("10:00"), at("15:00") to at("15:30")), schedule.times())
+        // 10:05-15:00 waiting for C (the 5 min between B and C is a buffer), then 15:30-19:00.
+        assertEquals(min(295 + 210), schedule.freeTime)
+        assertEquals(at("15:30"), schedule.endsAt)
+    }
+
+    @Test
+    fun `free time starts now, not at a stop in the past`() {
+        val schedule = build(
+            now = "12:00",
+            items = listOf(item(c, 30, fixed = "14:00")),
+            focus = FocusState.Stopped(end = at("10:00"), lastItem = b, bufferAfter = min(10), paused = null),
+        )
+
+        // 12:00-14:00 waiting, 14:30-19:00 after.
+        assertEquals(min(120 + 270), schedule.freeTime)
+    }
+
+    @Test
+    fun `an overflowing plan has no free time and no end`() {
+        val schedule = build(now = "18:00", items = listOf(item(b, 90)))
+
+        assertEquals(Duration.ZERO, schedule.freeTime)
+        assertEquals(null, schedule.endsAt)
     }
 
     @Test

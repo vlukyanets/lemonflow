@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Translations: values-ru, values-uk. A new string goes into all three. -->
+    <!-- Translations: values-ru, values-uk, values-b+zh+Hans. A new string goes into all four. -->
     <string name="app_name" translatable="false">LemonFlow</string>
     <string name="licenses_title">Open-source licenses</string>
     <string name="licenses_hint">The libraries LemonFlow uses and their licenses</string>
@@ -119,6 +119,10 @@
     <string name="shortcut_quick_add">Quick add</string>
     <string name="shortcut_quick_add_long">Quick add to today</string>
     <string name="on_this_day">Added</string>
+    <!-- PLAN-4: a recurring or occasional item on the day more than once: "Added ×2". -->
+    <string name="on_this_day_count">Added ×%1$d</string>
+    <string name="add_again">Add once more</string>
+    <string name="message_added_again">Added once more</string>
     <string name="due">Due</string>
     <string name="message_moved">Moved to %1$s</string>
     <string name="message_already_on_day">Already on this day</string>
@@ -177,9 +181,28 @@
     <string name="sticky_run_ends">%1$s ends at %2$s</string>
     <string name="channel_reminders">Reminders</string>
     <string name="channel_reminders_description">A ping shortly before an item with a fixed time starts.</string>
+    <!-- Alarms (REM-6 to REM-8): an item with a fixed "From" time rings like an alarm clock. -->
+    <string name="channel_alarms">Alarms</string>
+    <string name="channel_alarms_description">Rings at the start of an item with an alarm until you stop it.</string>
+    <!-- Item editor: the switch under the From/To times, and its hint. -->
+    <string name="alarm">Alarm</string>
+    <string name="alarm_hint">Rings at the From time with the alarm sound until you stop it, also on a locked phone and in Do not disturb. Takes the place of the reminder. Only on days the item is in the plan.</string>
+    <string name="alarm_inexact">Exact alarms are not allowed for LemonFlow: the alarm may ring a few minutes late.</string>
+    <string name="alarm_allow_exact">Allow exact alarms</string>
+    <string name="alarm_no_full_screen">Full-screen notifications are not allowed for LemonFlow: on a locked phone the alarm rings without its screen.</string>
+    <string name="alarm_allow_full_screen">Allow full-screen notifications</string>
+    <!-- The ringing alarm: notification text and the alarm screen. %1$s is a time, "07:30". -->
+    <string name="alarm_at">Alarm at %1$s</string>
+    <!-- Shown on a locked phone in place of the item's title. -->
+    <string name="alarm_public_title">Alarm</string>
+    <string name="alarm_stop">Stop</string>
+    <!-- %1$s is a duration, "5 min". -->
+    <string name="alarm_snooze">Snooze %1$s</string>
     <string name="reminder_title">%1$s at %2$s</string>
     <string name="reminder_in">Starts in %1$s</string>
     <string name="reminder_now">Starts now</string>
+    <string name="reminder_started">Started %1$s ago</string>
+    <string name="reminder_snooze">Remind in %1$s</string>
     <string name="sticky_run_ready">%1$s should be ready</string>
 
     <!-- History -->
@@ -203,6 +226,7 @@
     <string name="move_up">Move up</string>
     <string name="move_down">Move down</string>
     <string name="move_to">Move to…</string>
+    <string name="copy_item">New item based on this</string>
     <string name="catalog_show_active">Active only</string>
     <string name="catalog_show_archived">Archive and done</string>
     <string name="catalog_show_all">Everything, archive included</string>
@@ -212,7 +236,10 @@
     <string name="kind">Kind</string>
     <string name="kind_one_off">One-off</string>
     <string name="kind_recurring">Recurring</string>
-    <string name="kind_time_box">Time box</string>
+    <string name="kind_occasional">Occasional</string>
+    <string name="kind_one_off_hint">Done once: ticked done, it leaves the catalog. With a date, it is suggested from that day on.</string>
+    <string name="kind_recurring_hint">Stays in the catalog and is suggested on the days it repeats.</string>
+    <string name="kind_occasional_hint">Stays in the catalog and is never suggested: add it to a day yourself when you need it.</string>
     <string name="measure">Measure</string>
     <string name="measure_duration">Duration</string>
     <string name="measure_check">Yes / no</string>
@@ -277,6 +304,7 @@
     <string name="language_en" translatable="false">English</string>
     <string name="language_ru" translatable="false">Русский</string>
     <string name="language_uk" translatable="false">Українська</string>
+    <string name="language_zh" translatable="false">简体中文</string>
 
     <!-- Fixed times for any item, dates, day summary -->
     <string name="fixed_time_hint_check">A reminder comes before this time; late once it passes unticked.</string>
@@ -289,6 +317,7 @@
     <string name="start_next">Start next</string>
     <string name="summary_today">Done %1$d of %2$d · tracked %3$s</string>
     <string name="summary_tomorrow">Planned: %1$d · %2$s</string>
+    <string name="summary_ends">ends %1$s</string>
     <string name="move_overflow_to_tomorrow">Move what doesn\'t fit to tomorrow</string>
     <string name="message_moved_tomorrow">Moved to tomorrow</string>
     <string name="message_template_applied">Added from the template</string>
@@ -304,8 +333,16 @@
     </plurals>
     <string name="template_delete_title">Delete the template?</string>
     <string name="template_delete_text">The template \"%1$s\" will be deleted. Days already planned from it stay as they are.</string>
-    <string name="rename_named">Rename %1$s</string>
-    <string name="delete_named">Delete %1$s</string>
+    <string name="edit_named">Edit %1$s</string>
+    <string name="move_up_named">Move %1$s up</string>
+    <string name="move_down_named">Move %1$s down</string>
+    <string name="template_remove_named">Take %1$s out of the template</string>
+    <string name="template_edit_title">Edit template</string>
+    <string name="template_no_items">No items left. Add some back with \"Use this day\", or delete the template.</string>
+    <string name="template_take_day">Use this day</string>
+    <string name="template_take_day_title">Use this day\'s plan?</string>
+    <string name="template_take_day_text">The template\'s items are replaced with the items planned on the shown day, in their order and with their settings for that day.</string>
+    <string name="template_take_day_confirm">Replace</string>
 
     <!-- Confirmations and empty states -->
     <string name="discard_changes_title">Discard changes?</string>
@@ -359,7 +396,7 @@
     <string name="backup_file_name" translatable="false">lemonflow-%1$s.lfbackup</string>
     <string name="history_file_name" translatable="false">lemonflow-history-%1$s.csv</string>
     <string name="history_export">Export history (CSV)</string>
-    <string name="history_export_hint">Every tracked entry as a table for a spreadsheet: date, times, minutes, kind, title, project and area. Not encrypted.</string>
+    <string name="history_export_hint">Tracked entries of a period you choose, as a table for a spreadsheet: date, times, minutes, kind, title, project and area. Not encrypted.</string>
     <string name="history_exported">History exported</string>
     <string name="csv_date">Date</string>
     <string name="csv_start">Start</string>
@@ -370,6 +407,14 @@
     <string name="csv_project">Project</string>
     <string name="csv_area">Area</string>
     <string name="csv_kind_planned">Planned</string>
+    <string name="csv_period_all">All time</string>
+    <string name="csv_period_last_7">Last 7 days</string>
+    <string name="csv_period_last_30">Last 30 days</string>
+    <string name="csv_period_this_month">This month</string>
+    <string name="csv_period_last_month">Last month</string>
+    <string name="csv_period_custom">Choose dates…</string>
+    <string name="csv_period_range">%1$s – %2$s</string>
+    <string name="csv_export">Export</string>
     <string name="backup_password">Password</string>
     <string name="backup_password_repeat">Repeat the password</string>
     <string name="backup_password_short">At least 8 characters</string>
@@ -493,6 +538,17 @@
     <string name="search_places">Areas and projects</string>
     <string name="search_items">Items</string>
     <string name="search_attachments">Texts and links</string>
+    <string name="history_search">Search the history</string>
+    <string name="history_search_hint">Item, project or work</string>
+    <string name="history_search_scope">Find an item, a project or unplanned work to see on which days it was worked on and how much time it took.</string>
+    <string name="history_search_nothing">Nothing with history found.</string>
+    <string name="history_search_projects">Projects</string>
+    <plurals name="history_search_days">
+        <item quantity="one">%d day</item>
+        <item quantity="other">%d days</item>
+    </plurals>
+    <string name="expanded">Expanded</string>
+    <string name="collapsed">Collapsed</string>
     <string name="search_used_in">In: %1$s</string>
     <string name="search_unattached">Not attached anywhere</string>
 

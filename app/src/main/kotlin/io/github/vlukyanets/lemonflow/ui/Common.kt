@@ -15,6 +15,10 @@ import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.Hyphens
+import androidx.compose.ui.text.style.LineBreak
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
@@ -162,16 +166,26 @@ fun <T> ChoiceRow(
                 onClick = { onSelect(option) },
                 shape = SegmentedButtonDefaults.itemShape(index, options.size),
                 icon = {},
+                // Less than the default 12 dp at the sides: "Нерегулярный" fits a third of a phone's width.
+                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp),
                 modifier = Modifier.fillMaxHeight(),
-            ) { Text(label(option), maxLines = 2, textAlign = TextAlign.Center) }
+            ) {
+                // A word too long for its button breaks at a syllable with a hyphen, never mid-syllable.
+                Text(
+                    label(option),
+                    maxLines = 2,
+                    textAlign = TextAlign.Center,
+                    style = LocalTextStyle.current.copy(hyphens = Hyphens.Auto, lineBreak = LineBreak.Paragraph),
+                )
+            }
         }
     }
 }
 
 @Composable
-fun IconAction(@DrawableRes icon: Int, description: String, onClick: () -> Unit, enabled: Boolean = true) {
+fun IconAction(@DrawableRes icon: Int, description: String, onClick: () -> Unit, enabled: Boolean = true, iconModifier: Modifier = Modifier) {
     IconButton(onClick = onClick, enabled = enabled) {
-        Icon(painterResource(icon), contentDescription = description)
+        Icon(painterResource(icon), contentDescription = description, modifier = iconModifier)
     }
 }
 

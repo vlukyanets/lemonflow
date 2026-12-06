@@ -7,6 +7,8 @@ import io.github.vlukyanets.lemonflow.domain.model.PlannedStatus
 import io.github.vlukyanets.lemonflow.domain.plannedId
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class PlanningRulesTest {
 
@@ -29,9 +31,19 @@ class PlanningRulesTest {
     }
 
     @Test
-    fun `item appears at most once per day`() {
+    fun `a one-off item appears at most once per day`() {
         val onToday = Placement(plannedId("x"), today, PlannedStatus.PLANNED)
-        assertEquals(AddOutcome.AlreadyOnDay, check(kind = ItemKind.RECURRING, placements = listOf(onToday)))
+        assertEquals(AddOutcome.AlreadyOnDay, check(kind = ItemKind.ONE_OFF, placements = listOf(onToday)))
+    }
+
+    @Test
+    fun `recurring and occasional items can go on a day more than once`() {
+        val twice = listOf(Placement(plannedId("x"), today, PlannedStatus.DONE), Placement(plannedId("y"), today, PlannedStatus.PLANNED))
+        assertEquals(AddOutcome.Add, check(kind = ItemKind.RECURRING, placements = twice))
+        assertEquals(AddOutcome.Add, check(kind = ItemKind.TIME_BOX, placements = twice))
+        assertTrue(PlanningRules.repeatsInDay(ItemKind.RECURRING))
+        assertTrue(PlanningRules.repeatsInDay(ItemKind.TIME_BOX))
+        assertFalse(PlanningRules.repeatsInDay(ItemKind.ONE_OFF))
     }
 
     @Test

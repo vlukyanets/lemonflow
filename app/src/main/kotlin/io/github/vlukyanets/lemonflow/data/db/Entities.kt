@@ -121,6 +121,8 @@ data class ItemEntity(
     val fixedEndTime: String? = null,
     /** CAT-10: the day a one-off item is meant for, ISO "yyyy-MM-dd"; suggested from then on (PLAN-8). */
     val scheduledDate: String? = null,
+    /** REM-6: rings an alarm at the fixed start, in place of the reminder; only with [fixedTime]. */
+    val alarm: Boolean = false,
 )
 
 /** Zone, day start and close time are fixed when the plan is created (DAY-1). */
@@ -143,7 +145,8 @@ data class DayPlanEntity(
         ForeignKey(entity = DayPlanEntity::class, parentColumns = ["id"], childColumns = ["dayPlanId"]),
         ForeignKey(entity = ItemEntity::class, parentColumns = ["id"], childColumns = ["itemId"]),
     ],
-    indices = [Index(value = ["dayPlanId", "itemId"], unique = true), Index("itemId")],
+    // PLAN-4: a recurring or occasional item may be on a day more than once.
+    indices = [Index("dayPlanId"), Index("itemId")],
 )
 data class PlannedItemEntity(
     @PrimaryKey val id: String,
@@ -313,11 +316,12 @@ data class DayTemplateEntity(
 
 /**
  * One item of a template, in the plan's order and with the day's own settings it had (PLAN-3).
- * An item deleted from the catalog leaves every template with it.
+ * An item deleted from the catalog leaves every template with it. Keyed by its place, since an
+ * item may be in a template more than once (PLAN-4).
  */
 @Entity(
     tableName = "day_template_item",
-    primaryKeys = ["templateId", "itemId"],
+    primaryKeys = ["templateId", "sortOrder"],
     foreignKeys = [
         ForeignKey(entity = DayTemplateEntity::class, parentColumns = ["id"], childColumns = ["templateId"], onDelete = ForeignKey.CASCADE),
         ForeignKey(entity = ItemEntity::class, parentColumns = ["id"], childColumns = ["itemId"], onDelete = ForeignKey.CASCADE),

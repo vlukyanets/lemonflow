@@ -88,6 +88,12 @@ data class Schedule(
     val estimateUsedUp: List<PlannedItemId>,
     /** Where the last item would end without the limit, minus close; zero when all fits. */
     val overflowAmount: Duration,
-    /** Close minus the end of the last slot; zero when something overflows. */
+    /**
+     * Every stretch from the floor (now, or the day start before anything is tracked) to close
+     * that no item and no buffer takes: the wait before a fixed item and what is left after the
+     * last one. Zero when something overflows.
+     */
     val freeTime: Duration,
+    /** When the last slot ends; null with nothing laid out or when something overflows. */
+    val endsAt: Instant?,
 )

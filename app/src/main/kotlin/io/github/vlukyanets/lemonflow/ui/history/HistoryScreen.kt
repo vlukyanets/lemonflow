@@ -172,7 +172,13 @@ class HistoryViewModel(private val app: AppContainer, val date: LocalDate) : Vie
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HistoryScreen(date: LocalDate, onOpenDate: (LocalDate) -> Unit, onOpenToday: () -> Unit, tabs: @Composable () -> Unit) {
+fun HistoryScreen(
+    date: LocalDate,
+    onOpenDate: (LocalDate) -> Unit,
+    onOpenToday: () -> Unit,
+    onOpenSearch: () -> Unit,
+    tabs: @Composable () -> Unit,
+) {
     val container = appContainer()
     val vm: HistoryViewModel = viewModel(key = "history:$date") { HistoryViewModel(container, date) }
     val state by vm.state.collectAsStateWithLifecycle()
@@ -204,6 +210,7 @@ fun HistoryScreen(date: LocalDate, onOpenDate: (LocalDate) -> Unit, onOpenToday:
             TopAppBar(
                 title = { Text(title) },
                 actions = {
+                    IconAction(R.drawable.ic_search, stringResource(R.string.history_search), onOpenSearch)
                     IconAction(R.drawable.ic_chevron_left, stringResource(R.string.previous_day), { open(date.minusDays(1)) })
                     IconAction(R.drawable.ic_calendar_month, stringResource(R.string.pick_date), { picking = true })
                     IconAction(R.drawable.ic_chevron_right, stringResource(R.string.next_day), { open(date.plusDays(1)) })

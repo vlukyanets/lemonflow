@@ -6,9 +6,11 @@ import io.github.vlukyanets.lemonflow.data.db.DayPlanEntity
 import io.github.vlukyanets.lemonflow.data.db.DayTemplateEntity
 import io.github.vlukyanets.lemonflow.data.db.DayTemplateItemEntity
 import io.github.vlukyanets.lemonflow.data.db.DayTemplateSummary
+import io.github.vlukyanets.lemonflow.data.db.TemplateItemWithTitle
 import io.github.vlukyanets.lemonflow.data.db.TimeEntryEntity
 import io.github.vlukyanets.lemonflow.data.db.ItemEntity
 import io.github.vlukyanets.lemonflow.data.db.LemonFlowDatabase
+import io.github.vlukyanets.lemonflow.data.db.PlannedDayRow
 import io.github.vlukyanets.lemonflow.data.db.PlannedItemEntity
 import io.github.vlukyanets.lemonflow.data.db.PlannedItemWithItem
 import io.github.vlukyanets.lemonflow.domain.model.EntryKind
@@ -78,6 +80,9 @@ class UndoSnapshot(
     val createdPlanned: List<String> = emptyList(),
 )
 
+/** DAY-11: every focus entry, which catalog item each planned item is, and every item's planned days. */
+class WorkLog(val entries: List<TimeEntryEntity>, val itemOfPlanned: Map<String, String>, val planned: List<PlannedDayRow>)
+
 /** Result of adding or editing an entry by hand (TRK-8...TRK-10). */
 sealed interface EntrySaveResult {
     data object Saved : EntrySaveResult
@@ -136,6 +141,15 @@ class DayRepository(
     }.retryReads()
 
     /** PLAN-12: the minutes to offer in place of [current] for [itemId], from the days it was done; null for none. */
+    /** DAY-11: everything the history search totals, read at once. */
+    suspend fun workLog(): WorkLog {
+        val database = db()
+        return database.withTransaction {
+            val dao = database.dayDao()
+            WorkLog(dao.allEntries(), dao.plannedItemRefs().associate { it.id to it.itemId }, dao.plannedDays())
+        }
+    }
+
     suspend fun suggestedMinutes(itemId: String, current: Int?): Int? =
         Estimates.suggestedMinutes(current, db().dayDao().trackedOnDoneDays(itemId, Estimates.SAMPLES).map { Duration.ofMillis(it) })
 
@@ -237,16 +251,27 @@ class DayRepository(
     }
 
     /** PLAN-1/PLAN-4: puts a catalog item at the end of [date]'s plan, or moves it there. */
-    suspend fun addItem(itemId: String, date: LocalDate): AddOutcome {
+    suspend fun addItem(itemId: String, date: LocalDate): AddOutcome = addItemUndoable(itemId, date).first
+
+    /**
+     * [addItem], with the undo of it when the item was on [date] already and went on it once more
+     * (PLAN-4, PLAN-9): a second tap in the sheet is easily made by mistake.
+     */
+    suspend fun addItemUndoable(itemId: String, date: LocalDate): Pair<AddOutcome, UndoSnapshot?> {
         val today = refresh()
         val database = db()
         return database.withTransaction {
             val dayDao = database.dayDao()
             val catalogDao = database.catalogDao()
-            val item = catalogDao.item(itemId) ?: return@withTransaction AddOutcome.Refused(AddOutcome.Reason.ARCHIVED)
+            val item = catalogDao.item(itemId) ?: return@withTransaction AddOutcome.Refused(AddOutcome.Reason.ARCHIVED) to null
             val outcome = checkAdd(database, item, date, today)
+            var undo: UndoSnapshot? = null
             when (outcome) {
-                AddOutcome.Add -> insertPlanned(database, item, date, from = null)
+                AddOutcome.Add -> {
+                    val again = dayDao.placements(item.id).any { LocalDate.parse(it.logicalDate) == date }
+                    val id = insertPlanned(database, item, date, from = null)
+                    if (again) undo = UndoSnapshot(items = listOf(item), createdPlanned = listOf(id))
+                }
                 is AddOutcome.MoveFrom -> {
                     val old = dayDao.plannedItem(outcome.plannedItem.key())
                     if (old != null) removePlanned(database, old, item)
@@ -254,7 +279,27 @@ class DayRepository(
                 }
                 else -> Unit
             }
-            outcome
+            outcome to undo
+        }
+    }
+
+    /**
+     * PLAN-4: the item of [plannedItemId] once more at the end of its day, with that copy's minutes
+     * and buffers but no fixed time (the other copy keeps it). Null when it can't be (a one-off
+     * item, a closed day, an archived item); otherwise the undo of it (PLAN-9).
+     */
+    suspend fun addAgain(plannedItemId: PlannedItemId): UndoSnapshot? {
+        val today = refresh()
+        val database = db()
+        return database.withTransaction {
+            val dao = database.dayDao()
+            val planned = dao.plannedItem(plannedItemId.key()) ?: return@withTransaction null
+            requireOpen(database, planned)
+            val item = database.catalogDao().item(planned.itemId) ?: return@withTransaction null
+            val date = dao.planById(planned.dayPlanId)?.let { LocalDate.parse(it.logicalDate) } ?: return@withTransaction null
+            if (!PlanningRules.repeatsInDay(item.kind) || checkAdd(database, item, date, today) != AddOutcome.Add) return@withTransaction null
+            val id = insertPlanned(database, item, date, from = planned.copy(fixedTime = null, fixedEndTime = null))
+            UndoSnapshot(items = listOf(item), createdPlanned = listOf(id))
         }
     }
 
@@ -278,29 +323,51 @@ class DayRepository(
 
     /** Keeps [date]'s plan, in its order and with each item's settings for that day, as [name]. */
     suspend fun saveTemplate(name: String, date: LocalDate): Boolean {
+        val items = dayAsTemplate(date).map { it.row }
+        if (items.isEmpty()) return false
         val database = db()
-        return database.withTransaction {
-            val plan = database.dayDao().plan(date.toString()) ?: return@withTransaction false
-            val rows = database.dayDao().planned(plan.id)
-            if (rows.isEmpty()) return@withTransaction false
+        database.withTransaction {
             val id = newId().toString()
-            val dao = database.templateDao()
-            dao.upsertTemplate(DayTemplateEntity(id, name, now().toEpochMilli()))
-            dao.insertItems(
-                rows.mapIndexed { index, row ->
-                    val p = row.planned
-                    DayTemplateItemEntity(id, p.itemId, index, p.plannedMinutes, p.bufferBeforeMinutes, p.bufferAfterMinutes, p.fixedTime, p.fixedEndTime)
-                },
+            database.templateDao().upsertTemplate(DayTemplateEntity(id, name, now().toEpochMilli()))
+            database.templateDao().insertItems(items.mapIndexed { index, row -> row.copy(templateId = id, sortOrder = index) })
+        }
+        return true
+    }
+
+    /** [date]'s plan as template items (with no template yet), in its order. */
+    suspend fun dayAsTemplate(date: LocalDate): List<TemplateItemWithTitle> {
+        val dao = db().dayDao()
+        val plan = dao.plan(date.toString()) ?: return emptyList()
+        return dao.planned(plan.id).mapIndexed { index, row ->
+            val p = row.planned
+            TemplateItemWithTitle(
+                DayTemplateItemEntity("", p.itemId, index, p.plannedMinutes, p.bufferBeforeMinutes, p.bufferAfterMinutes, p.fixedTime, p.fixedEndTime),
+                row.item.title,
             )
-            true
+        }
+    }
+
+    suspend fun templateItems(templateId: String): List<TemplateItemWithTitle> = db().templateDao().itemsWithTitles(templateId)
+
+    /** Writes an edited template: its name, and [items] in this order. */
+    suspend fun updateTemplate(templateId: String, name: String, items: List<DayTemplateItemEntity>) {
+        val database = db()
+        database.withTransaction {
+            val dao = database.templateDao()
+            dao.rename(templateId, name)
+            dao.deleteItems(templateId)
+            // An item deleted from the catalog while the editor was open is left out.
+            val existing = items.filter { database.catalogDao().item(it.itemId) != null }
+            dao.insertItems(existing.mapIndexed { index, row -> row.copy(templateId = templateId, sortOrder = index) })
         }
     }
 
     /**
      * Adds a template's items to the end of [date]'s plan with the settings they had, in one
      * command. Items already on the day, done, archived or deleted are left out, and so is a
-     * one-off planned on another day: a template doesn't take it from there. Returns null when
-     * it added nothing.
+     * one-off planned on another day: a template doesn't take it from there. An item the template
+     * holds more than once (PLAN-4) is added as many times as the day lacks: applying a template
+     * twice adds nothing the second time. Returns null when it added nothing.
      */
     suspend fun applyTemplate(templateId: String, date: LocalDate): UndoSnapshot? {
         val today = refresh()
@@ -308,10 +375,20 @@ class DayRepository(
         return database.withTransaction {
             val rows = database.templateDao().items(templateId)
             val catalogDao = database.catalogDao()
+            val onDay = database.dayDao().plan(date.toString())
+                ?.let { plan -> database.dayDao().planned(plan.id).groupingBy { it.planned.itemId }.eachCount() }
+                .orEmpty()
+                .toMutableMap()
             val before = mutableListOf<ItemEntity>()
             val created = mutableListOf<String>()
             for (row in rows) {
                 val item = catalogDao.item(row.itemId) ?: continue
+                // This copy of the item is on the day already.
+                val there = onDay[item.id] ?: 0
+                if (there > 0) {
+                    onDay[item.id] = there - 1
+                    continue
+                }
                 if (checkAdd(database, item, date, today) != AddOutcome.Add) continue
                 before += item
                 val template = PlannedItemEntity(
@@ -331,8 +408,6 @@ class DayRepository(
             UndoSnapshot(items = before, createdPlanned = created).takeIf { created.isNotEmpty() }
         }
     }
-
-    suspend fun renameTemplate(templateId: String, name: String) = db().templateDao().rename(templateId, name)
 
     suspend fun deleteTemplate(templateId: String) = db().templateDao().delete(templateId)
 
@@ -362,7 +437,8 @@ class DayRepository(
 
     /**
      * PLAN-10: moves today's items that don't fit before close to tomorrow, keeping each one's
-     * per-day settings. Items already on tomorrow stay where they are.
+     * per-day settings. A one-off item already on tomorrow stays where it is; a recurring or an
+     * occasional one may be there twice (PLAN-4).
      */
     suspend fun moveToTomorrow(ids: List<PlannedItemId>): UndoSnapshot? {
         val today = refresh()
@@ -375,7 +451,7 @@ class DayRepository(
             for (id in ids) {
                 val planned = dao.plannedItem(id.key()) ?: continue
                 val item = database.catalogDao().item(planned.itemId) ?: continue
-                if (dao.placements(item.id).any { LocalDate.parse(it.logicalDate) == tomorrow }) continue
+                if (!PlanningRules.repeatsInDay(item.kind) && dao.placements(item.id).any { LocalDate.parse(it.logicalDate) == tomorrow }) continue
                 requireOpen(database, planned)
                 moved += snapshotOf(database, planned, item)
                 removePlanned(database, planned, item)
@@ -425,9 +501,10 @@ class DayRepository(
      * snapshot had running comes back stopped now if another one has started since (one runs at a time).
      *
      * The plan may have changed since: rows the command created go the way a removal goes (time
-     * tracked on them stays as unplanned work), and when the item is on the day again (added anew,
-     * moved back) the snapshot's row takes over that row's id, keeping its entries; a day holds
-     * an item once.
+     * tracked on them stays as unplanned work), and when a one-off item is on the day again (added
+     * anew, moved back) the snapshot's row takes over that row's id, keeping its entries: a day
+     * holds a one-off item once. A recurring or occasional item may be on a day more than once
+     * (PLAN-4), so its row simply comes back beside the others.
      *
      * Returns false, changing nothing, when a day the snapshot's planned items were or went on
      * has closed since: day close has settled it (DAY-4). Of the catalog items only the state
@@ -456,7 +533,8 @@ class DayRepository(
             val ids = HashMap<String, String>()
             for (old in snapshot.planned) {
                 val date = dao.planById(old.dayPlanId)?.logicalDate
-                val twin = dao.placements(old.itemId).firstOrNull { it.logicalDate == date && it.plannedItemId != old.id }
+                val repeats = catalogDao.item(old.itemId)?.let { PlanningRules.repeatsInDay(it.kind) } ?: false
+                val twin = if (repeats) null else dao.placements(old.itemId).firstOrNull { it.logicalDate == date && it.plannedItemId != old.id }
                 val id = twin?.plannedItemId ?: old.id
                 ids[old.id] = id
                 dao.upsertPlanned(old.copy(id = id))
@@ -509,7 +587,7 @@ class DayRepository(
             // Read here: a removal at the same moment must not see the item put back.
             val planned = dao.plannedItem(plannedItemId.key()) ?: return@withTransaction AddOutcome.AlreadyOnDay
             val item = database.catalogDao().item(planned.itemId) ?: return@withTransaction AddOutcome.AlreadyOnDay
-            if (dao.placements(item.id).any { LocalDate.parse(it.logicalDate) == date }) {
+            if (!PlanningRules.repeatsInDay(item.kind) && dao.placements(item.id).any { LocalDate.parse(it.logicalDate) == date }) {
                 return@withTransaction AddOutcome.AlreadyOnDay
             }
             requireOpen(database, planned)

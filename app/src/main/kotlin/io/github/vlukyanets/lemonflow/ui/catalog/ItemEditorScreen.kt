@@ -37,6 +37,12 @@ import io.github.vlukyanets.lemonflow.ui.attach.InheritedAttachmentsList
 import io.github.vlukyanets.lemonflow.ui.attach.inheritedAttachments
 import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.Icon
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import io.github.vlukyanets.lemonflow.data.Catalog
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -72,6 +78,16 @@ import java.time.format.TextStyle
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.material3.AlertDialog
+import android.content.Intent
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.Switch
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.net.toUri
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -83,7 +99,14 @@ import androidx.compose.runtime.setValue
  * the same frame (a flow's round trip dropped characters and moved the cursor, worst with a
  * keyboard composing words). The draft is kept in [handle] too, so edits outlive the process.
  */
-class ItemEditorViewModel(private val app: AppContainer, itemId: String?, projectId: String?, private val handle: SavedStateHandle?) : ViewModel() {
+class ItemEditorViewModel(
+    private val app: AppContainer,
+    itemId: String?,
+    projectId: String?,
+    /** CAT-14: a new item filled in from this one, attachments included. */
+    private val copyOf: String?,
+    private val handle: SavedStateHandle?,
+) : ViewModel() {
     var item by mutableStateOf<ItemEntity?>(null)
         private set
 
@@ -110,7 +133,13 @@ class ItemEditorViewModel(private val app: AppContainer, itemId: String?, projec
             item = restored
         } else {
             viewModelScope.launch {
-                val loaded = runCatching { itemId?.let { app.catalog.item(it) } ?: projectId?.let { app.catalog.draftItem(it) } }.getOrNull()
+                val loaded = runCatching {
+                    when {
+                        itemId != null -> app.catalog.item(itemId)
+                        copyOf != null -> app.catalog.draftCopy(copyOf)
+                        else -> projectId?.let { app.catalog.draftItem(it) }
+                    }
+                }.getOrNull()
                 if (loaded == null) {
                     missing = true
                     return@launch
@@ -124,7 +153,7 @@ class ItemEditorViewModel(private val app: AppContainer, itemId: String?, projec
 
     /** Saved with the item; files picked are copied in at once, so a dropped edit leaves them unused. */
     val attachments = DraftAttachments(app, viewModelScope, restored = handle?.get<ArrayList<String>>(KEY_ATTACHMENTS)) {
-        itemId?.let { app.attachments.links(AttachmentOwner.Item(it)) }.orEmpty()
+        (itemId ?: copyOf)?.let { app.attachments.links(AttachmentOwner.Item(it)) }.orEmpty()
     }
 
     init {
@@ -139,6 +168,9 @@ class ItemEditorViewModel(private val app: AppContainer, itemId: String?, projec
         },
         attachments.attachments,
     ).stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    /** CAT-3, CAT-14: the catalog, to pick the item's project from. */
+    val catalog: StateFlow<Catalog?> = app.catalog.observe().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     val hasChanges: Boolean get() = (item != null && item != original) || attachments.changed
 
@@ -155,7 +187,8 @@ class ItemEditorViewModel(private val app: AppContainer, itemId: String?, projec
         val item = item ?: return
         if (saving) return
         saving = true
-        val links = attachments.current.takeIf { attachments.changed }
+        // A copy links its source's attachments even when none was changed here.
+        val links = attachments.current.takeIf { attachments.changed || copyOf != null }
         // In the app's scope: the save goes through whole even if the editor is closed meanwhile.
         app.scope.launch {
             val result = runCatching {
@@ -182,6 +215,51 @@ class ItemEditorViewModel(private val app: AppContainer, itemId: String?, projec
     }
 }
 
+/**
+ * REM-6, REM-8: the alarm switch, with what the system still has to allow for it to ring on time
+ * and over the lock screen (checked again on return from the system's settings).
+ */
+@Composable
+private fun AlarmField(alarm: Boolean, onChange: (Boolean) -> Unit) {
+    val context = LocalContext.current
+    val reminders = appContainer().reminders
+    var exact by remember { mutableStateOf(true) }
+    var fullScreen by remember { mutableStateOf(true) }
+    LifecycleResumeEffect(reminders) {
+        exact = reminders.canBeExact()
+        fullScreen = reminders.canRingFullScreen()
+        onPauseOrDispose {}
+    }
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .toggleable(alarm, role = Role.Switch, onValueChange = onChange)
+            .padding(vertical = 4.dp),
+    ) {
+        Icon(painterResource(R.drawable.ic_alarm), contentDescription = null, modifier = Modifier.padding(end = 12.dp))
+        Text(stringResource(R.string.alarm), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        Switch(checked = alarm, onCheckedChange = null)
+    }
+    Text(
+        stringResource(R.string.alarm_hint),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    if (!alarm) return
+    val missing = listOfNotNull(
+        Triple(R.string.alarm_inexact, R.string.alarm_allow_exact, android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM).takeIf { !exact },
+        Triple(R.string.alarm_no_full_screen, R.string.alarm_allow_full_screen, android.provider.Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT)
+            .takeIf { !fullScreen },
+    )
+    missing.forEach { (text, button, action) ->
+        Text(text = stringResource(text), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+        TextButton(onClick = { context.startActivity(Intent(action, "package:${context.packageName}".toUri())) }) {
+            Text(stringResource(button))
+        }
+    }
+}
+
 /** The draft for the saved state: every field, by name. */
 private fun ItemEntity.toBundle(): Bundle = Bundle().apply {
     putString("id", id)
@@ -202,6 +280,7 @@ private fun ItemEntity.toBundle(): Bundle = Bundle().apply {
     putString("fixedTime", fixedTime)
     putString("fixedEndTime", fixedEndTime)
     putString("scheduledDate", scheduledDate)
+    putBoolean("alarm", alarm)
 }
 
 /** Null when the bundle isn't a whole draft (an older layout): the item is read again instead. */
@@ -226,6 +305,7 @@ private fun Bundle.toItem(): ItemEntity? = runCatching {
         fixedTime = getString("fixedTime"),
         fixedEndTime = getString("fixedEndTime"),
         scheduledDate = getString("scheduledDate"),
+        alarm = getBoolean("alarm"),
     )
 }.getOrNull()
 
@@ -247,19 +327,56 @@ private fun <T> Choice(options: List<T>, selected: T, label: @Composable (T) -> 
     ChoiceRow(options, selected, label, onSelect = onSelect)
 }
 
+/**
+ * CAT-3, CAT-14: the project the item is in, as its path; a tap opens the catalog tree, so a new
+ * item (or one based on another) can go anywhere, and an existing one moves (CAT-5).
+ */
+@Composable
+private fun ProjectField(vm: ItemEditorViewModel, projectId: String) {
+    val catalog by vm.catalog.collectAsStateWithLifecycle()
+    var picking by rememberSaveable { mutableStateOf(false) }
+    val label = stringResource(R.string.project)
+    Box {
+        OutlinedTextField(
+            value = catalog?.pathText(projectId).orEmpty(),
+            onValueChange = {},
+            readOnly = true,
+            label = { Text(label) },
+            trailingIcon = { Icon(painterResource(R.drawable.ic_expand_more), contentDescription = null) },
+            modifier = Modifier.fillMaxWidth(),
+        )
+        // The field only shows the path: a tap anywhere on it opens the tree.
+        Box(Modifier.matchParentSize().clickable(role = Role.Button, onClickLabel = label) { picking = true })
+    }
+    val current = catalog
+    if (picking && current != null) {
+        ProjectTreeDialog(
+            title = label,
+            rows = current.pickTree(),
+            selectedProjectId = projectId,
+            onDismiss = { picking = false },
+            onPickProject = { id ->
+                vm.update { it.copy(projectId = id) }
+                picking = false
+            },
+        )
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ItemEditorScreen(
     itemId: String?,
     projectId: String?,
+    copyOf: String?,
     onDone: () -> Unit,
     onOpenAttachment: (String) -> Unit,
     onUnsaved: (() -> Boolean) -> Unit,
 ) {
     val container = appContainer()
-    val vm: ItemEditorViewModel = viewModel(key = "item:$itemId:$projectId") {
+    val vm: ItemEditorViewModel = viewModel(key = "item:$itemId:$projectId:$copyOf") {
         // Null if the host can't keep saved state; the draft then lives as long as the process.
-        ItemEditorViewModel(container, itemId, projectId, runCatching { createSavedStateHandle() }.getOrNull())
+        ItemEditorViewModel(container, itemId, projectId, copyOf, runCatching { createSavedStateHandle() }.getOrNull())
     }
     val item = vm.item
     val saving = vm.saving
@@ -296,13 +413,15 @@ fun ItemEditorScreen(
                 modifier = Modifier.fillMaxWidth(),
             )
 
+            ProjectField(vm, current.projectId)
+
             Text(stringResource(R.string.kind), style = MaterialTheme.typography.labelLarge)
             Choice(ItemKind.entries, current.kind, {
                 stringResource(
                     when (it) {
                         ItemKind.ONE_OFF -> R.string.kind_one_off
                         ItemKind.RECURRING -> R.string.kind_recurring
-                        ItemKind.TIME_BOX -> R.string.kind_time_box
+                        ItemKind.TIME_BOX -> R.string.kind_occasional
                     },
                 )
             }) { kind ->
@@ -313,6 +432,17 @@ fun ItemEditorScreen(
                     )
                 }
             }
+            Text(
+                stringResource(
+                    when (current.kind) {
+                        ItemKind.ONE_OFF -> R.string.kind_one_off_hint
+                        ItemKind.RECURRING -> R.string.kind_recurring_hint
+                        ItemKind.TIME_BOX -> R.string.kind_occasional_hint
+                    },
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
 
             Text(stringResource(R.string.measure), style = MaterialTheme.typography.labelLarge)
             Choice(Measure.entries, current.measure, {
@@ -376,6 +506,10 @@ fun ItemEditorScreen(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            // REM-6: an item with a "from" time can ring an alarm at it.
+            if (current.fixedTime != null) {
+                AlarmField(current.alarm) { on -> vm.update { it.copy(alarm = on) } }
+            }
 
             // CAT-10: a one-off item can be meant for a day; it is suggested from then on.
             if (current.kind == ItemKind.ONE_OFF) {

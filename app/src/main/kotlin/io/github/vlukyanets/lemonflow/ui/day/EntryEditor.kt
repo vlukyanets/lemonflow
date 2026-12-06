@@ -72,9 +72,21 @@ fun entryDay(day: DayData, catalog: Catalog): EntryDay = EntryDay(
     boundaries = day.boundaries.copy(zone = ZoneId.systemDefault()),
     items = day.rows
         .filter { it.item.measure == Measure.DURATION && it.item.attention == Attention.FOCUS }
-        .map { EntryItemChoice(plannedItemId(it.planned.id), it.item.title) },
+        .map { EntryItemChoice(plannedItemId(it.planned.id), it.item.title) }
+        .numbered(),
     projects = projectChoices(catalog),
 )
+
+/** PLAN-4: an item on the day more than once reads "Drive (1)", "Drive (2)", in plan order. */
+private fun List<EntryItemChoice>.numbered(): List<EntryItemChoice> {
+    val counts = groupingBy { it.title }.eachCount()
+    val seen = HashMap<String, Int>()
+    return map { choice ->
+        if ((counts[choice.title] ?: 0) < 2) return@map choice
+        val n = seen.merge(choice.title, 1, Int::plus) ?: 1
+        choice.copy(title = "${choice.title} ($n)")
+    }
+}
 
 /** Live projects for pickers, by their full path. */
 fun projectChoices(catalog: Catalog): List<ProjectChoice> = catalog.projects

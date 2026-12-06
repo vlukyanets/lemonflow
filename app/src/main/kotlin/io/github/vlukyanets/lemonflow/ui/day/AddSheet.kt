@@ -109,21 +109,28 @@ fun AddSheet(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable(enabled = !entry.onSelectedDay) { onAdd(entry.item) }
+                        // PLAN-4: a recurring or occasional item already on the day goes on it once more.
+                        .clickable(enabled = entry.addable) { onAdd(entry.item) }
                         .padding(horizontal = 16.dp, vertical = 10.dp),
                 ) {
                     Column(Modifier.weight(1f)) {
                         Text(
                             entry.item.title,
                             style = MaterialTheme.typography.bodyLarge,
-                            color = if (entry.onSelectedDay) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+                            color = if (entry.addable) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         val minutes = entry.item.defaultMinutes?.takeIf { entry.item.measure == Measure.DURATION }
                         val details = listOfNotNull(entry.path.takeIf { it.isNotEmpty() }, minutes?.let { minutesText(it.toLong()) })
                         Text(details.joinDetails(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     when {
-                        entry.onSelectedDay -> AssistChip(onClick = {}, enabled = false, label = { Text(stringResource(R.string.on_this_day)) })
+                        entry.onSelectedDay -> AssistChip(
+                            onClick = { onAdd(entry.item) },
+                            enabled = entry.addable,
+                            label = {
+                                Text(if (entry.onDay > 1) stringResource(R.string.on_this_day_count, entry.onDay) else stringResource(R.string.on_this_day))
+                            },
+                        )
                         entry.due -> AssistChip(onClick = { onAdd(entry.item) }, label = { Text(stringResource(R.string.due)) })
                     }
                 }

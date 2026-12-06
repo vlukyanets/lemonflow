@@ -110,6 +110,9 @@
     <string name="shortcut_quick_add">Добавить</string>
     <string name="shortcut_quick_add_long">Быстро добавить на сегодня</string>
     <string name="on_this_day">Добавлено</string>
+    <string name="on_this_day_count">Добавлено ×%1$d</string>
+    <string name="add_again">Добавить ещё раз</string>
+    <string name="message_added_again">Добавлено ещё раз</string>
     <string name="due">По расписанию</string>
     <string name="message_moved">Перенесено на %1$s</string>
     <string name="message_already_on_day">Уже есть в этом дне</string>
@@ -166,9 +169,23 @@
     <string name="sticky_run_ends">%1$s закончится в %2$s</string>
     <string name="channel_reminders">Напоминания</string>
     <string name="channel_reminders_description">Сигнал незадолго до начала пункта с фиксированным временем.</string>
+    <string name="channel_alarms">Будильники</string>
+    <string name="channel_alarms_description">Звонит в начале пункта с будильником, пока его не выключить.</string>
+    <string name="alarm">Будильник</string>
+    <string name="alarm_hint">Звонит во время «С» мелодией будильника, пока его не выключить, — и на заблокированном телефоне, и в режиме «Не беспокоить». Заменяет напоминание. Только в дни, когда пункт есть в плане.</string>
+    <string name="alarm_inexact">Точные будильники для LemonFlow не разрешены: будильник может зазвонить на несколько минут позже.</string>
+    <string name="alarm_allow_exact">Разрешить точные будильники</string>
+    <string name="alarm_no_full_screen">Полноэкранные уведомления для LemonFlow не разрешены: на заблокированном телефоне будильник зазвонит без своего экрана.</string>
+    <string name="alarm_allow_full_screen">Разрешить полноэкранные уведомления</string>
+    <string name="alarm_at">Будильник на %1$s</string>
+    <string name="alarm_public_title">Будильник</string>
+    <string name="alarm_stop">Выключить</string>
+    <string name="alarm_snooze">Отложить на %1$s</string>
     <string name="reminder_title">%1$s в %2$s</string>
     <string name="reminder_in">Начнётся через %1$s</string>
     <string name="reminder_now">Начинается сейчас</string>
+    <string name="reminder_started">Началось %1$s назад</string>
+    <string name="reminder_snooze">Напомнить через %1$s</string>
     <string name="sticky_run_ready">%1$s должно быть готово</string>
 
     <!-- History -->
@@ -192,6 +209,7 @@
     <string name="move_up">Выше</string>
     <string name="move_down">Ниже</string>
     <string name="move_to">Переместить в…</string>
+    <string name="copy_item">Создать на основе</string>
     <string name="catalog_show_active">Только активные</string>
     <string name="catalog_show_archived">Архив и выполненные</string>
     <string name="catalog_show_all">Всё вместе с архивом</string>
@@ -201,7 +219,10 @@
     <string name="kind">Тип</string>
     <string name="kind_one_off">Разовый</string>
     <string name="kind_recurring">Регулярный</string>
-    <string name="kind_time_box">Тайм-бокс</string>
+    <string name="kind_occasional">Нерегулярный</string>
+    <string name="kind_one_off_hint">Делается один раз: отмеченный выполненным, уходит из каталога. С датой предлагается начиная с этого дня.</string>
+    <string name="kind_recurring_hint">Остаётся в каталоге и предлагается в дни повтора.</string>
+    <string name="kind_occasional_hint">Остаётся в каталоге и не предлагается: добавляйте его в день сами, когда нужно.</string>
     <string name="measure">Учёт</string>
     <string name="measure_duration">Время</string>
     <string name="measure_check">Да / нет</string>
@@ -276,6 +297,7 @@
     <string name="start_next">Начать следующий</string>
     <string name="summary_today">Готово %1$d из %2$d · отслежено %3$s</string>
     <string name="summary_tomorrow">Запланировано: %1$d · %2$s</string>
+    <string name="summary_ends">до %1$s</string>
     <string name="move_overflow_to_tomorrow">Перенести невлезающее на завтра</string>
     <string name="message_moved_tomorrow">Перенесено на завтра</string>
     <string name="message_template_applied">Добавлено из шаблона</string>
@@ -293,8 +315,16 @@
     </plurals>
     <string name="template_delete_title">Удалить шаблон?</string>
     <string name="template_delete_text">Шаблон «%1$s» будет удалён. Дни, уже спланированные по нему, останутся как есть.</string>
-    <string name="rename_named">Переименовать «%1$s»</string>
-    <string name="delete_named">Удалить «%1$s»</string>
+    <string name="edit_named">Изменить «%1$s»</string>
+    <string name="move_up_named">Переместить «%1$s» выше</string>
+    <string name="move_down_named">Переместить «%1$s» ниже</string>
+    <string name="template_remove_named">Убрать «%1$s» из шаблона</string>
+    <string name="template_edit_title">Изменить шаблон</string>
+    <string name="template_no_items">Пунктов не осталось. Верните их кнопкой «Взять этот день» или удалите шаблон.</string>
+    <string name="template_take_day">Взять этот день</string>
+    <string name="template_take_day_title">Взять план этого дня?</string>
+    <string name="template_take_day_text">Пункты шаблона заменятся пунктами, запланированными на показанный день, в их порядке и с их настройками на этот день.</string>
+    <string name="template_take_day_confirm">Заменить</string>
 
     <!-- Confirmations and empty states -->
     <string name="discard_changes_title">Отменить изменения?</string>
@@ -348,7 +378,7 @@
     <string name="backup_restore">Восстановить из файла</string>
     <string name="backup_restore_hint">Заменяет все данные в приложении данными из копии.</string>
     <string name="history_export">Экспорт истории (CSV)</string>
-    <string name="history_export_hint">Все записи времени таблицей для Excel или Google Таблиц: дата, время, минуты, вид, название, проект и область. Без шифрования.</string>
+    <string name="history_export_hint">Записи времени за выбранный период таблицей для Excel или Google Таблиц: дата, время, минуты, вид, название, проект и область. Без шифрования.</string>
     <string name="history_exported">История выгружена</string>
     <string name="csv_date">Дата</string>
     <string name="csv_start">Начало</string>
@@ -359,6 +389,14 @@
     <string name="csv_project">Проект</string>
     <string name="csv_area">Область</string>
     <string name="csv_kind_planned">По плану</string>
+    <string name="csv_period_all">За всё время</string>
+    <string name="csv_period_last_7">Последние 7 дней</string>
+    <string name="csv_period_last_30">Последние 30 дней</string>
+    <string name="csv_period_this_month">Этот месяц</string>
+    <string name="csv_period_last_month">Прошлый месяц</string>
+    <string name="csv_period_custom">Выбрать даты…</string>
+    <string name="csv_period_range">%1$s – %2$s</string>
+    <string name="csv_export">Экспортировать</string>
     <string name="backup_password">Пароль</string>
     <string name="backup_password_repeat">Повторите пароль</string>
     <string name="backup_password_short">Не короче 8 символов</string>
@@ -489,6 +527,19 @@
     <string name="search_places">Области и проекты</string>
     <string name="search_items">Пункты</string>
     <string name="search_attachments">Тексты и ссылки</string>
+    <string name="history_search">Поиск по истории</string>
+    <string name="history_search_hint">Пункт, проект или работа</string>
+    <string name="history_search_scope">Найдите пункт, проект или внеплановую работу, чтобы увидеть, в какие дни над ними работали и сколько времени это заняло.</string>
+    <string name="history_search_nothing">Ничего с историей не найдено.</string>
+    <string name="history_search_projects">Проекты</string>
+    <plurals name="history_search_days">
+        <item quantity="one">%d день</item>
+        <item quantity="few">%d дня</item>
+        <item quantity="many">%d дней</item>
+        <item quantity="other">%d дня</item>
+    </plurals>
+    <string name="expanded">Развёрнуто</string>
+    <string name="collapsed">Свёрнуто</string>
     <string name="search_used_in">В: %1$s</string>
     <string name="search_unattached">Никуда не прикреплено</string>
 

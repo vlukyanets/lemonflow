@@ -110,7 +110,7 @@ val AreaColors = listOf(
  * other deep colours, all but vanish on a dark background otherwise.
  */
 @Composable
-private fun Modifier.areaColor(color: Int): Modifier {
+internal fun Modifier.areaColor(color: Int): Modifier {
     val ring = if (isSystemInDarkTheme()) Modifier.border(1.dp, MaterialTheme.colorScheme.outline, CircleShape) else Modifier
     return clip(CircleShape).background(Color(color)).then(ring)
 }
@@ -159,6 +159,7 @@ private val CatalogDialogSaver = Saver<CatalogDialog?, ArrayList<String?>>(
 @Composable
 fun CatalogScreen(
     onEditItem: (itemId: String?, projectId: String?) -> Unit,
+    onCopyItem: (itemId: String) -> Unit,
     onOpenAttachments: (projectId: String) -> Unit,
     onOpenUpcoming: () -> Unit,
     onOpenSearch: () -> Unit,
@@ -289,6 +290,7 @@ fun CatalogScreen(
                                 vm,
                                 marked = marks.ofItem(node.item.id),
                                 onOpen = { onEditItem(node.item.id, null) },
+                                onCopy = { onCopyItem(node.item.id) },
                                 onMove = { dialog = CatalogDialog.MoveItem(node.item.id) },
                             )
                         }
@@ -326,28 +328,31 @@ fun CatalogScreen(
             )
         }
         is CatalogDialog.MoveProject -> {
-            val ui = state
             val project = catalog?.project(d.projectId)
-            if (ui != null && project != null) {
-                val targets = ui.catalog.areas.map { MoveTarget(it.name, areaId = it.id, projectId = null) } +
-                    vm.projectTargets(project).map { p ->
-                        MoveTarget(ui.catalog.path(p.id).joinToString(" / ") { it.name }, areaId = null, projectId = p.id)
-                    }
-                MoveDialog(targets, onDismiss = { dialog = null }) { target ->
-                    vm.moveProject(project.id, target.areaId, target.projectId); dialog = null
-                }
+            if (catalog != null && project != null) {
+                // To the top of an area, or under another project but not under itself.
+                ProjectTreeDialog(
+                    title = stringResource(R.string.move_to),
+                    rows = catalog.pickTree(excluded = project.id),
+                    selectedProjectId = project.parentProjectId,
+                    selectedAreaId = project.areaId,
+                    areasPickable = true,
+                    onDismiss = { dialog = null },
+                    onPickArea = { areaId -> vm.moveProject(project.id, areaId, null); dialog = null },
+                    onPickProject = { parentId -> vm.moveProject(project.id, null, parentId); dialog = null },
+                )
             }
         }
         is CatalogDialog.MoveItem -> {
-            val ui = state
             val item = catalog?.items?.firstOrNull { it.id == d.itemId }
-            if (ui != null && item != null) {
-                val targets = ui.catalog.projects.filter { !ui.catalog.isProjectArchived(it.id) }.map { p ->
-                    MoveTarget(ui.catalog.path(p.id).joinToString(" / ") { it.name }, areaId = null, projectId = p.id)
-                }.sortedBy { it.label.lowercase() }
-                MoveDialog(targets, onDismiss = { dialog = null }) { target ->
-                    vm.moveItem(item, target.projectId!!); dialog = null
-                }
+            if (catalog != null && item != null) {
+                ProjectTreeDialog(
+                    title = stringResource(R.string.move_to),
+                    rows = catalog.pickTree(),
+                    selectedProjectId = item.projectId,
+                    onDismiss = { dialog = null },
+                    onPickProject = { projectId -> vm.moveItem(item, projectId); dialog = null },
+                )
             }
         }
     }
@@ -543,7 +548,14 @@ private fun DeleteDialogs(
 private enum class DeleteStep { FIRST, SURE, WITH_HISTORY }
 
 @Composable
-private fun ItemRow(node: CatalogNode.Item, vm: CatalogViewModel, marked: AttachmentMarkKind?, onOpen: () -> Unit, onMove: () -> Unit) {
+private fun ItemRow(
+    node: CatalogNode.Item,
+    vm: CatalogViewModel,
+    marked: AttachmentMarkKind?,
+    onOpen: () -> Unit,
+    onCopy: () -> Unit,
+    onMove: () -> Unit,
+) {
     var menu by remember { mutableStateOf(false) }
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
     val item = node.item
@@ -567,7 +579,7 @@ private fun ItemRow(node: CatalogNode.Item, vm: CatalogViewModel, marked: Attach
                 when (item.kind) {
                     ItemKind.ONE_OFF -> null
                     ItemKind.RECURRING -> stringResource(R.string.kind_recurring)
-                    ItemKind.TIME_BOX -> stringResource(R.string.kind_time_box)
+                    ItemKind.TIME_BOX -> stringResource(R.string.kind_occasional)
                 },
                 if (item.measure == Measure.CHECK) stringResource(R.string.measure_check) else item.defaultMinutes?.let { minutesText(it.toLong()) },
                 // CAT-10, FIX-1: when it is meant for.
@@ -584,6 +596,7 @@ private fun ItemRow(node: CatalogNode.Item, vm: CatalogViewModel, marked: Attach
         Box {
             IconAction(R.drawable.ic_more_vert, stringResource(R.string.more_for, item.title), { menu = true })
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                DropdownMenuItem(text = { Text(stringResource(R.string.copy_item)) }, onClick = { menu = false; onCopy() })
                 DropdownMenuItem(text = { Text(stringResource(R.string.move_to)) }, onClick = { menu = false; onMove() })
                 DropdownMenuItem(
                     text = { Text(stringResource(if (item.state == ItemState.ARCHIVED) R.string.unarchive else R.string.archive)) },
@@ -655,31 +668,9 @@ private fun AreaDialog(area: AreaEntity?, onDismiss: () -> Unit, onSave: (String
     )
 }
 
-private data class MoveTarget(val label: String, val areaId: String?, val projectId: String?)
-
 private fun filterLabel(filter: CatalogFilter): Int = when (filter) {
     CatalogFilter.ACTIVE -> R.string.catalog_show_active
     CatalogFilter.ARCHIVED -> R.string.catalog_show_archived
     CatalogFilter.ALL -> R.string.catalog_show_all
 }
 
-@Composable
-private fun MoveDialog(targets: List<MoveTarget>, onDismiss: () -> Unit, onPick: (MoveTarget) -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.move_to)) },
-        text = {
-            LazyColumn {
-                items(targets, key = { (it.areaId ?: "") + "/" + (it.projectId ?: "") }) { target ->
-                    Text(
-                        target.label,
-                        style = MaterialTheme.typography.bodyLarge,
-                        modifier = Modifier.fillMaxWidth().clickable { onPick(target) }.padding(vertical = 12.dp),
-                    )
-                }
-            }
-        },
-        confirmButton = {},
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
-    )
-}

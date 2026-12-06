@@ -23,9 +23,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -38,6 +40,8 @@ import io.github.vlukyanets.lemonflow.R
 import io.github.vlukyanets.lemonflow.data.HistoryCsvLabels
 import io.github.vlukyanets.lemonflow.domain.backup.BackupException
 import io.github.vlukyanets.lemonflow.domain.backup.BackupFile
+import io.github.vlukyanets.lemonflow.domain.day.DateRange
+import io.github.vlukyanets.lemonflow.domain.day.ExportPeriod
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -118,13 +122,43 @@ class BackupViewModel(private val app: AppContainer) : ViewModel() {
         }
     }
 
-    /** DAY-10: writes the history as CSV into the file picked. */
+    private val _askingCsv = MutableStateFlow(false)
+
+    /** DAY-10: the period dialog shows while set. */
+    val askingCsv: StateFlow<Boolean> = _askingCsv
+
+    /** The period picked, as days (null: all), while the file picker is open; [csvChosen] tells it from none. */
+    private var csvRange: DateRange? = null
+    private var csvChosen = false
+
+    fun askCsv() {
+        _askingCsv.value = true
+    }
+
+    fun cancelCsv() {
+        _askingCsv.value = false
+        csvChosen = false
+    }
+
+    /** The period is picked ([period] null: [custom] dates); returns its days on the logical today, the file picker comes next. */
+    suspend fun chooseCsv(period: ExportPeriod?, custom: DateRange?): DateRange? {
+        _askingCsv.value = false
+        val today = runCatching { app.days.refresh() }.getOrElse { LocalDate.now() }
+        csvRange = if (period == null) custom else period.range(today)
+        csvChosen = true
+        return csvRange
+    }
+
+    /** DAY-10: writes the history of the period picked as CSV into the file picked. */
     fun exportHistory(resolver: ContentResolver, uri: Uri, labels: HistoryCsvLabels) {
+        if (!csvChosen) return
+        csvChosen = false
+        val range = csvRange
         viewModelScope.launch {
             _busy.value = true
             val result = runCatching {
                 val output = withContext(Dispatchers.IO) { requireNotNull(resolver.openOutputStream(uri, "wt")) }
-                app.historyExport.write(output, labels)
+                app.historyExport.write(output, labels, range)
             }
             if (result.isFailure) withContext(Dispatchers.IO) { runCatching { DocumentsContract.deleteDocument(resolver, uri) } }
             _busy.value = false
@@ -214,8 +248,10 @@ fun BackupSection(vm: BackupViewModel, snackbar: SnackbarHostState) {
         interruption = stringResource(R.string.interruption),
     )
     val createCsv = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
-        uri?.let { vm.exportHistory(resolver, it, labels) }
+        if (uri != null) vm.exportHistory(resolver, uri, labels) else vm.cancelCsv()
     }
+    val askingCsv by vm.askingCsv.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
     val texts = mapOf(
         R.string.history_exported to stringResource(R.string.history_exported),
         R.string.backup_saved to stringResource(R.string.backup_saved),
@@ -234,9 +270,16 @@ fun BackupSection(vm: BackupViewModel, snackbar: SnackbarHostState) {
     }
 
     val date = LocalDate.now().toString()
-    val csvName = stringResource(R.string.history_file_name, date)
-    SettingRow(stringResource(R.string.history_export), null, stringResource(R.string.history_export_hint), enabled = !busy) {
-        createCsv.launch(csvName)
+    val resources = LocalResources.current
+    SettingRow(stringResource(R.string.history_export), null, stringResource(R.string.history_export_hint), enabled = !busy) { vm.askCsv() }
+    if (askingCsv) {
+        CsvPeriodDialog(onDismiss = vm::cancelCsv) { period, custom ->
+            scope.launch {
+                val range = vm.chooseCsv(period, custom)
+                val days = range?.let { if (it.from == it.to) "${it.from}" else "${it.from}_${it.to}" } ?: date
+                createCsv.launch(resources.getString(R.string.history_file_name, days))
+            }
+        }
     }
     val fileName = stringResource(R.string.backup_file_name, date)
     val plainName = stringResource(R.string.backup_file_name_plain, date)
