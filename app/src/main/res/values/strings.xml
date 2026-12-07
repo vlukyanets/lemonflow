@@ -63,6 +63,8 @@
     <string name="section_background">Background</string>
     <string name="section_checklist">Checklist</string>
     <string name="section_suggested">Suggested</string>
+    <!-- PLAN-15: the bottom group of the day list, the items ticked done. -->
+    <string name="section_done">Done</string>
     <string name="start">Start</string>
     <string name="pause">Pause</string>
     <string name="stop">Stop</string>

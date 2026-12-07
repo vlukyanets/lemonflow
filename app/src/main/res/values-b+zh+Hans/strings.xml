@@ -60,6 +60,7 @@
     <string name="section_background">后台</string>
     <string name="section_checklist">勾选清单</string>
     <string name="section_suggested">建议</string>
+    <string name="section_done">已完成</string>
     <string name="start">开始</string>
     <string name="pause">暂停</string>
     <string name="stop">停止</string>

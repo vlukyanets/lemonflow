@@ -112,6 +112,17 @@ import java.time.format.FormatStyle
 
 private fun timedKey(id: PlannedItemId) = "timed:${id.key()}"
 
+/**
+ * The whole timed order after a drag of the open rows: done ones, shown under Done, keep their
+ * places among them, so unticking one puts it back where it was.
+ */
+private fun timedOrder(open: List<TimedRowUi>, all: List<TimedRowUi>): List<PlannedItemId> {
+    val done = all.filter { it.status == PlannedStatus.DONE }
+    if (open.size + done.size != all.size) return open.map { it.id } + done.map { it.id }
+    val moved = open.iterator()
+    return all.map { if (it.status == PlannedStatus.DONE) it.id else moved.next().id }
+}
+
 /** Opens a catalog item's attachments; given by [DayScreen] to the rows' menus. */
 private val LocalOpenAttachments = staticCompositionLocalOf<(String) -> Unit> { {} }
 
@@ -329,8 +340,15 @@ private fun DayContent(state: DayUiState, vm: DayViewModel, padding: PaddingValu
     // is drawn, so another day's rows (Today/Tomorrow) never show for a frame.
     var dragged by remember { mutableStateOf<Pair<List<TimedRowUi>, List<TimedRowUi>>?>(null) }
     var dragging by remember { mutableStateOf(false) }
-    fun shown() = dragged?.takeIf { dragging || it.first === state.timed }?.second ?: state.timed
+    // Only the open rows drag: done ones show under Done at the bottom.
+    fun shown() = dragged?.takeIf { dragging || it.first === state.timed }?.second
+        ?: state.timed.filter { it.status != PlannedStatus.DONE }
     val timed = shown()
+    val background = state.background.filter { !it.done }
+    val checklist = state.checklist.filter { !it.done }
+    val doneTimed = state.timed.filter { it.status == PlannedStatus.DONE }
+    val doneBackground = state.background.filter { it.done }
+    val doneChecklist = state.checklist.filter { it.done }
     val reorderState = rememberReorderableLazyListState(listState) { from, to ->
         // Read afresh: two moves can come before the list is drawn again.
         val current = shown()
@@ -368,7 +386,7 @@ private fun DayContent(state: DayUiState, vm: DayViewModel, padding: PaddingValu
         state.focus?.let { focus -> item(key = "focus") { FocusCard(focus, state, vm) } }
         item(key = "summary") { Summary(state, vm::moveOverflowToTomorrow) }
 
-        if (timed.isEmpty() && state.checklist.isEmpty() && state.background.isEmpty()) {
+        if (state.timed.isEmpty() && state.checklist.isEmpty() && state.background.isEmpty()) {
             item(key = "empty") {
                 Text(
                     // A closed day has no + button to point at.
@@ -409,7 +427,7 @@ private fun DayContent(state: DayUiState, vm: DayViewModel, padding: PaddingValu
                                             onDragStopped = {
                                                 val order = shown()
                                                 dragging = false
-                                                vm.reorder(order.map { it.id } + state.background.map { it.id } + state.checklist.map { it.id })
+                                                vm.reorder(timedOrder(order, state.timed) + state.background.map { it.id } + state.checklist.map { it.id })
                                             },
                                         ).padding(12.dp),
                                     )
@@ -424,18 +442,28 @@ private fun DayContent(state: DayUiState, vm: DayViewModel, padding: PaddingValu
             }
         }
 
-        if (state.background.isNotEmpty()) {
+        if (background.isNotEmpty()) {
             item(key = "bg-header") { SectionHeader(stringResource(R.string.section_background)) }
-            items(state.background, key = { "bg:${it.id.key()}" }) { BackgroundRow(it, state, vm) }
+            items(background, key = { "bg:${it.id.key()}" }) { BackgroundRow(it, state, vm) }
         }
-        if (state.checklist.isNotEmpty()) {
+        if (checklist.isNotEmpty()) {
             item(key = "check-header") { SectionHeader(stringResource(R.string.section_checklist)) }
-            items(state.checklist, key = { "check:${it.id.key()}" }) { CheckRow(it, state, vm) }
+            items(checklist, key = { "check:${it.id.key()}" }) { CheckRow(it, state, vm) }
         }
         // PLAN-8: below the plan, dimmed; a tap adds the item like the catalog sheet does.
         if (!state.closed && suggestions.isNotEmpty()) {
             item(key = "suggested-header") { SectionHeader(stringResource(R.string.section_suggested)) }
             items(suggestions, key = { "suggested:${it.item.id}" }) { SuggestedRow(it) { vm.add(it.item) } }
+        }
+        // PLAN-15: items ticked done leave their sections for this one, in plan order; unticked,
+        // one goes back to its place. Own keys, so a drag never lands among them.
+        if (doneTimed.isNotEmpty() || doneBackground.isNotEmpty() || doneChecklist.isNotEmpty()) {
+            item(key = "done-header") { SectionHeader(stringResource(R.string.section_done)) }
+            items(doneTimed, key = { "done:${it.id.key()}" }) { row ->
+                TimedRow(row, state, vm, onEdit = { editingId = row.id.key() }, handle = { Spacer(Modifier.width(16.dp)) })
+            }
+            items(doneBackground, key = { "done-bg:${it.id.key()}" }) { BackgroundRow(it, state, vm) }
+            items(doneChecklist, key = { "done-check:${it.id.key()}" }) { CheckRow(it, state, vm) }
         }
         if (state.isToday) {
             item(key = "entries-header") { AddEntryButton { addingEntry = true } }

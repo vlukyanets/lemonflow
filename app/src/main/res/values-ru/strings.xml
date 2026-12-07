@@ -59,6 +59,7 @@
     <string name="section_background">Фоновые</string>
     <string name="section_checklist">Чек-лист</string>
     <string name="section_suggested">Рекомендуемые</string>
+    <string name="section_done">Сделано</string>
     <string name="start">Старт</string>
     <string name="pause">Пауза</string>
     <string name="stop">Стоп</string>
