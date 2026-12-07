@@ -13,6 +13,7 @@ import io.github.vlukyanets.lemonflow.domain.model.PlannedItemId
 import io.github.vlukyanets.lemonflow.ui.appContainer
 import kotlinx.coroutines.launch
 import java.time.Instant
+import java.time.LocalDate
 
 /**
  * The notification's own intents: its buttons, its delete intent (set only in the "Persistent" mode:
@@ -36,7 +37,12 @@ class StickyReceiver : BroadcastReceiver() {
                 ACTION_SNOOZE -> item?.let {
                     app.reminders.snooze(it, Instant.ofEpochMilli(intent.getLongExtra(EXTRA_START, 0)), intent.getBooleanExtra(EXTRA_ALARM, false))
                 }
-                ACTION_ALARM_STOP -> item?.let { app.reminders.stopAlarm(it) }
+                // No item: the settings' test alarm.
+                ACTION_ALARM_STOP -> app.reminders.stopAlarm(item)
+                ACTION_PLAN_NUDGE -> app.planNudge.fire()
+                ACTION_PLAN_ADD_ALL -> intent.getStringExtra(EXTRA_DATE)
+                    ?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+                    ?.let { app.planNudge.addAll(it) }
                 ACTION_SNOOZE_ENDED -> item?.let { app.reminders.snoozeEnded(it, Instant.ofEpochMilli(intent.getLongExtra(EXTRA_START, 0))) }
                 else -> Unit // ACTION_REPOST, ACTION_REFRESH: just post again.
             }
@@ -73,6 +79,11 @@ class StickyReceiver : BroadcastReceiver() {
         /** On [ACTION_SNOOZE]: the snoozed reminder is an alarm (REM-7). */
         const val EXTRA_ALARM = "alarm"
 
+        /** PLAN-14: the evening alarm, and the notification's "Add all" for the day in [EXTRA_DATE] ("2026-12-08"). */
+        const val ACTION_PLAN_NUDGE = "io.github.vlukyanets.lemonflow.action.PLAN_NUDGE"
+        const val ACTION_PLAN_ADD_ALL = "io.github.vlukyanets.lemonflow.action.PLAN_ADD_ALL"
+        const val EXTRA_DATE = "date"
+
         /** REM-5, REM-7: "Remind in 5 min" or, for an alarm, "Snooze 5 min". */
         fun snooze(context: Context, reminder: Reminder): Intent = Intent(context, StickyReceiver::class.java)
             .setAction(ACTION_SNOOZE)
@@ -80,9 +91,9 @@ class StickyReceiver : BroadcastReceiver() {
             .putExtra(EXTRA_START, reminder.start.toEpochMilli())
             .putExtra(EXTRA_ALARM, reminder.alarm)
 
-        fun stopAlarm(context: Context, item: PlannedItemId): Intent = Intent(context, StickyReceiver::class.java)
+        fun stopAlarm(context: Context, item: PlannedItemId?): Intent = Intent(context, StickyReceiver::class.java)
             .setAction(ACTION_ALARM_STOP)
-            .putExtra(EXTRA_ITEM, item.key())
+            .putExtra(EXTRA_ITEM, item?.key())
 
         /** REM-2: the reminder's (or the alarm's) Start or Done. */
         fun act(context: Context, reminder: Reminder): Intent = Intent(context, StickyReceiver::class.java)
@@ -129,6 +140,7 @@ internal fun AppContainer.updateAsync(receiver: BroadcastReceiver, show: Boolean
             runCatching { command() }
             runCatching { sticky.update(show) }
             runCatching { reminders.update() }
+            runCatching { planNudge.update() }
         } finally {
             pending.finish()
         }

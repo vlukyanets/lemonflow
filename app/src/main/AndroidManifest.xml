@@ -15,6 +15,11 @@
     <!-- Alarms (spec: Reminders, REM-6 to REM-8): the ringing alarm's screen over the lock screen.
          Approved by the owner on 2026-12-06. -->
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+    <!-- REM-7: the alarm plays its own sound (chosen ringtone, rising volume) from a foreground
+         service of the type Android keeps for alarm apps holding the exact-alarm permission.
+         Approved by the owner on 2026-12-07. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SYSTEM_EXEMPTED" />
 
     <application
         android:name=".LemonFlowApp"
@@ -66,6 +71,12 @@
             android:showWhenLocked="true"
             android:taskAffinity=""
             android:turnScreenOn="true" />
+
+        <!-- REM-7: plays a ringing alarm; started only by this app. -->
+        <service
+            android:name=".notify.AlarmService"
+            android:exported="false"
+            android:foregroundServiceType="systemExempted" />
 
         <!-- Copies of attached files, to another app only through a URI granted for one file
              (Open in, Share). -->

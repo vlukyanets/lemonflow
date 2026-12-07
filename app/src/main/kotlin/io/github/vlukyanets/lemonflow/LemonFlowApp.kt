@@ -29,6 +29,7 @@ import io.github.vlukyanets.lemonflow.domain.day.StickyContent
 import kotlinx.coroutines.flow.first
 import io.github.vlukyanets.lemonflow.notify.DaySummaryNotifier
 import io.github.vlukyanets.lemonflow.notify.DayWidget
+import io.github.vlukyanets.lemonflow.notify.PlanNudgeNotifier
 import io.github.vlukyanets.lemonflow.notify.ReminderNotifier
 import io.github.vlukyanets.lemonflow.notify.StickyNotifier
 import io.github.vlukyanets.lemonflow.ui.lock.AppLock
@@ -62,6 +63,7 @@ class LemonFlowApp : Application() {
         // Also brings the notification back after a force-stop, the next time the app runs.
         container.sticky.start()
         container.reminders.start()
+        container.planNudge.start()
         container.daySummary.createChannel()
         container.startThemeSync()
     }
@@ -77,6 +79,7 @@ class LemonFlowApp : Application() {
         lastLocales = locales
         container.sticky.createChannel()
         container.reminders.createChannel()
+        container.planNudge.createChannel()
         container.daySummary.createChannel()
         container.scope.launch { runCatching { container.sticky.update() } }
     }
@@ -156,6 +159,7 @@ class AppContainer(private val app: Application) {
     val days = DayRepository(db, settings, clock)
     val sticky = StickyNotifier(app, days, settings, scope, clock)
     val reminders = ReminderNotifier(app, days, settings, scope, clock)
+    val planNudge = PlanNudgeNotifier(app, days, catalog, settings, scope, clock)
     val daySummary = DaySummaryNotifier(app, days, settings, clock).also { summary ->
         days.onDayClosed = { date -> scope.launch { summary.post(date) } }
     }
@@ -197,6 +201,7 @@ class AppContainer(private val app: Application) {
         runCatching { attachments.tidyUp(atStart = false) }
         runCatching { sticky.update(show = true) }
         runCatching { reminders.update() }
+        runCatching { planNudge.update() }
     }
 
     /**
@@ -226,8 +231,15 @@ class AppContainer(private val app: Application) {
         openHistoryRequests.value = SystemClock.elapsedRealtimeNanos() to date
     }
 
-    fun requestToday(quickAdd: Boolean = false) {
+    /**
+     * PLAN-14: the evening notification's tap opens Tomorrow: set to the [openTodayRequests] value
+     * that asks for it, and cleared by the day screen once it has switched.
+     */
+    val tomorrowRequests = MutableStateFlow(0L)
+
+    fun requestToday(quickAdd: Boolean = false, tomorrow: Boolean = false) {
         val request = SystemClock.elapsedRealtimeNanos()
+        if (tomorrow) tomorrowRequests.value = request
         openTodayRequests.value = request
         if (quickAdd) quickAddRequests.value = request
     }

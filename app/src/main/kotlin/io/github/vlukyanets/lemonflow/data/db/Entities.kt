@@ -217,6 +217,12 @@ data class SettingsEntity(
     val appLockTimeoutSeconds: Int = 30,
     val attachmentStorage: AttachmentStorage = AttachmentStorage.ASK,
     val catalogFilter: CatalogFilter = CatalogFilter.ACTIVE,
+    /** REM-7: the alarm's sound, a ringtone URI; null for the phone's default alarm sound. */
+    val alarmSound: String? = null,
+    /** REM-7: seconds the alarm takes to rise from quiet to full volume; 0 rings at full volume at once. */
+    val alarmRampSeconds: Int = 0,
+    /** PLAN-14: the evening "plan tomorrow" notification's time, local "HH:mm"; null when off. */
+    val planNudgeTime: String? = null,
 ) {
     companion object {
         const val SINGLETON_ID = 1

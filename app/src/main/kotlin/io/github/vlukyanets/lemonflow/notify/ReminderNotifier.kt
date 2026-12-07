@@ -102,18 +102,25 @@ class ReminderNotifier(
         }
         notifications.deleteNotificationChannel(OLD_CHANNEL_ID)
         notifications.createNotificationChannel(channel)
-        // REM-6: the alarm sound at alarm volume, a long vibration; Do not disturb lets alarms through.
-        val alarmChannel = NotificationChannel(ALARM_CHANNEL_ID, context.getString(R.string.channel_alarms), NotificationManager.IMPORTANCE_HIGH).apply {
+        // REM-7: the ringing alarm. AlarmService plays the sound itself (chosen ringtone, rising
+        // volume), so its channel only vibrates; Do not disturb lets alarms through.
+        val ringChannel = NotificationChannel(AlarmService.RING_CHANNEL_ID, context.getString(R.string.channel_alarms), NotificationManager.IMPORTANCE_HIGH).apply {
             description = context.getString(R.string.channel_alarms_description)
-            setSound(
-                android.provider.Settings.System.DEFAULT_ALARM_ALERT_URI,
-                AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build(),
-            )
+            setSound(null, null)
             enableVibration(true)
-            vibrationPattern = longArrayOf(0, 800, 600, 800, 600)
+            vibrationPattern = ALARM_VIBRATION
             lockscreenVisibility = Notification.VISIBILITY_PRIVATE
         }
-        notifications.createNotificationChannel(alarmChannel)
+        notifications.createNotificationChannel(ringChannel)
+        // When Android won't start the service, the alarm rings through this channel's own sound.
+        val fallbackChannel = NotificationChannel(AlarmService.FALLBACK_CHANNEL_ID, context.getString(R.string.channel_alarms_fallback), NotificationManager.IMPORTANCE_HIGH).apply {
+            description = context.getString(R.string.channel_alarms_fallback_description)
+            setSound(android.provider.Settings.System.DEFAULT_ALARM_ALERT_URI, AlarmService.ALARM_AUDIO)
+            enableVibration(true)
+            vibrationPattern = ALARM_VIBRATION
+            lockscreenVisibility = Notification.VISIBILITY_PRIVATE
+        }
+        notifications.createNotificationChannel(fallbackChannel)
     }
 
     /** Re-reads today and sets the alarms again; receivers await this. */
@@ -139,7 +146,7 @@ class ReminderNotifier(
      */
     fun snooze(item: PlannedItemId, start: Instant, alarm: Boolean = false) {
         notifications.cancel(item.key(), NOTIFICATION_ID)
-        notifications.cancel(item.key(), ALARM_NOTIFICATION_ID)
+        stopAlarm(item)
         val at = (clock.instant() + Reminders.SNOOZE).toEpochMilli()
         val intent = Intent(context, StickyReceiver::class.java)
             .setAction(StickyReceiver.ACTION_SNOOZE_ENDED)
@@ -153,9 +160,16 @@ class ReminderNotifier(
         }
     }
 
-    /** REM-7: Stop silences a ringing alarm; the item stays in the plan as it was. */
-    fun stopAlarm(item: PlannedItemId) {
-        notifications.cancel(item.key(), ALARM_NOTIFICATION_ID)
+    /** REM-7: Stop silences a ringing alarm (null: the test alarm); the item stays in the plan as it was. */
+    fun stopAlarm(item: PlannedItemId?) {
+        item?.let { notifications.cancel(it.key(), AlarmService.FALLBACK_NOTIFICATION_ID) }
+        if (AlarmService.current.value?.item == item) AlarmService.stop(context)
+    }
+
+    /** REM-7: Settings' "Test alarm": rings now with the chosen sound and ramp, Stop only. */
+    fun testAlarm(s: Settings) {
+        val ring = Ring(null, clock.instant(), ReminderKind.FOCUS, context.getString(R.string.alarm_test_title), s.alarmSound, s.alarmRampSeconds)
+        AlarmService.start(context, ring)
     }
 
     /** REM-5: a snooze ended; the reminder comes again unless its item started, is done or moved meanwhile. */
@@ -166,7 +180,7 @@ class ReminderNotifier(
             if (!canPost()) return
             // Reminders switched off meanwhile: only an alarm still comes back.
             val reminder = Reminders.afterSnooze(reminders(day, s), item, start) ?: return
-            if (reminder.alarm) ring(reminder, day, clock.instant()) else post(reminder, day, clock.instant())
+            if (reminder.alarm) ring(reminder, day, s) else post(reminder, day, clock.instant())
         }
     }
 
@@ -194,15 +208,16 @@ class ReminderNotifier(
         val reminders = reminders(day, s)
         val due = Reminders.due(reminders, posted, since, now)
         // Notifications off: skipped for good, as if posted, not saved up for later.
-        if (canPost()) due.forEach { if (it.alarm) ring(it, day, now) else post(it, day, now) }
+        if (canPost()) due.forEach { if (it.alarm) ring(it, day, s) else post(it, day, now) }
         due.forEach { posted[it.item] = it.start }
         // Kept as long as the longest grace, so an alarm stopped early never rings again for that start.
         posted.values.removeIf { start -> now >= start + Reminders.ALARM_GRACE }
         // REM-2, REM-7: a reminder or an alarm goes away once its item is started, done or removed.
         val open = reminders.mapTo(HashSet()) { it.item.key() }
         notifications.activeNotifications
-            .filter { (it.id == NOTIFICATION_ID || it.id == ALARM_NOTIFICATION_ID) && it.tag !in open }
+            .filter { (it.id == NOTIFICATION_ID || it.id == AlarmService.FALLBACK_NOTIFICATION_ID) && it.tag !in open }
             .forEach { notifications.cancel(it.tag, it.id) }
+        AlarmService.current.value?.item?.let { if (it.key() !in open) AlarmService.stop(context) }
 
         // REM-8: the next alarm, today's or tomorrow's (a wake-up after the day's close), is set
         // as the system's alarm clock: it shows in the status bar and wakes the phone on time.
@@ -257,8 +272,8 @@ class ReminderNotifier(
             .setContentIntent(openToday(context))
             // REM-2: gone a few minutes after the start time (or after coming back from a snooze).
             .setTimeoutAfter((maxOf(left, Duration.ZERO) + Duration.ofMinutes(5)).toMillis())
-            .addAction(action(reminder))
-            .addAction(snoozeAction(reminder))
+            .addAction(reminderAction(context, reminder))
+            .addAction(snoozeAction(context, reminder))
             // A lock screen hiding sensitive content shows that something starts soon, not what.
             .setVisibility(Notification.VISIBILITY_PRIVATE)
             .setPublicVersion(
@@ -279,59 +294,13 @@ class ReminderNotifier(
         if (day.isClosed) emptyList() else Reminders.of(day.planRows(), day.entries, Duration.ZERO, day.runs, reminders = false)
 
     /**
-     * REM-6, REM-7: the ringing alarm. The channel's alarm sound repeats (insistent) until Stop,
-     * Snooze, Start or Done, the item is started elsewhere, or [Reminders.ALARM_GRACE] passes;
-     * on a locked phone it opens [AlarmActivity] full screen.
+     * REM-6, REM-7: rings the alarm: [AlarmService] plays the chosen sound, rising; when Android
+     * won't start it, the fallback channel's sound rings instead.
      */
-    private fun ring(reminder: Reminder, day: DayData, now: Instant) {
+    private fun ring(reminder: Reminder, day: DayData, s: Settings) {
         val title = day.rows.firstOrNull { plannedItemId(it.planned.id) == reminder.item }?.item?.title ?: return
-        val late = Duration.between(reminder.start, now).toMinutes()
-        val text = if (late >= 1) {
-            context.getString(R.string.reminder_started, minutesText(context, late))
-        } else {
-            context.getString(R.string.alarm_at, time(reminder.start))
-        }
-        val screen = PendingIntent.getActivity(
-            context,
-            reminder.item.key().hashCode(),
-            AlarmActivity.intent(context, reminder, title),
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-        )
-        val notification = Notification.Builder(context, ALARM_CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(title)
-            .setContentText(text)
-            .setCategory(Notification.CATEGORY_ALARM)
-            .setOngoing(true)
-            .setLocalOnly(true)
-            .setFullScreenIntent(screen, true)
-            .setContentIntent(screen)
-            .setTimeoutAfter(Reminders.ALARM_GRACE.toMillis())
-            .addAction(stopAction(reminder))
-            .addAction(snoozeAction(reminder))
-            .addAction(action(reminder))
-            .setVisibility(Notification.VISIBILITY_PRIVATE)
-            .setPublicVersion(
-                Notification.Builder(context, ALARM_CHANNEL_ID)
-                    .setSmallIcon(R.drawable.ic_notification)
-                    .setContentTitle(context.getString(R.string.alarm_public_title))
-                    .setContentText(context.getString(R.string.alarm_at, time(reminder.start)))
-                    .build(),
-            )
-            .build()
-        notification.flags = notification.flags or Notification.FLAG_INSISTENT
-        notifications.notify(reminder.item.key(), ALARM_NOTIFICATION_ID, notification)
-    }
-
-    /** REM-7: silences the alarm; shows nothing of the plan, so it works on a locked phone. */
-    private fun stopAction(reminder: Reminder): Notification.Action {
-        val pending = PendingIntent.getBroadcast(
-            context,
-            reminder.item.key().hashCode(),
-            StickyReceiver.stopAlarm(context, reminder.item),
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-        )
-        return Notification.Action.Builder(Icon.createWithResource(context, R.drawable.ic_alarm), context.getString(R.string.alarm_stop), pending).build()
+        val ring = Ring(reminder.item, reminder.start, reminder.kind, title, s.alarmSound, s.alarmRampSeconds)
+        if (!AlarmService.start(context, ring)) AlarmService.ringFallback(context, ring)
     }
 
     private fun alarmIntent(after: Instant, request: Int = REQUEST_ALARM): PendingIntent {
@@ -341,47 +310,14 @@ class ReminderNotifier(
         return PendingIntent.getBroadcast(context, request, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
     }
 
-    /**
-     * REM-2: Start for a focus item (its timer) or a background item (a run), Done for a
-     * checklist item. One request code per item, so each reminder's button acts on its own item.
-     */
-    private fun action(reminder: Reminder): Notification.Action {
-        val (icon, label) = when (reminder.kind) {
-            ReminderKind.FOCUS, ReminderKind.BACKGROUND -> R.drawable.ic_play_arrow to R.string.start
-            ReminderKind.CHECK -> R.drawable.ic_check to R.string.done
-        }
-        val intent = StickyReceiver.act(context, reminder)
-        val pending = PendingIntent.getBroadcast(context, reminder.item.key().hashCode(), intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-        // On a locked phone the button asks to unlock it first, as the sticky notification's do.
-        return Notification.Action.Builder(Icon.createWithResource(context, icon), context.getString(label), pending)
-            .setAuthenticationRequired(true)
-            .build()
-    }
-
-    /** REM-5: shows nothing of the plan, so it works on a locked phone too. */
-    private fun snoozeAction(reminder: Reminder): Notification.Action {
-        val pending = PendingIntent.getBroadcast(
-            context,
-            reminder.item.key().hashCode(),
-            StickyReceiver.snooze(context, reminder),
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-        )
-        val label = context.getString(
-            if (reminder.alarm) R.string.alarm_snooze else R.string.reminder_snooze,
-            minutesText(context, Reminders.SNOOZE.toMinutes()),
-        )
-        return Notification.Action.Builder(Icon.createWithResource(context, R.drawable.ic_schedule), label, pending).build()
-    }
-
-    internal companion object {
+    private companion object {
         /** New id: a channel's alerts are fixed once it is made, and the first one didn't vibrate. */
         const val CHANNEL_ID = "reminder_alerts"
         const val OLD_CHANNEL_ID = "reminders"
-        const val ALARM_CHANNEL_ID = "alarms"
         const val NOTIFICATION_ID = 2
-        const val ALARM_NOTIFICATION_ID = 3
         const val REQUEST_ALARM = 100
         const val REQUEST_ALARM_CLOCK = 101
+        val ALARM_VIBRATION = longArrayOf(0, 800, 600, 800, 600)
     }
 }
 

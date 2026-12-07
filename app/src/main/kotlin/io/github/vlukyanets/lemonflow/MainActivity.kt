@@ -101,6 +101,8 @@ class MainActivity : ComponentActivity() {
         when (intent.action) {
             ACTION_OPEN_TODAY -> app.requestToday()
             ACTION_QUICK_ADD -> app.requestToday(quickAdd = true)
+            // PLAN-14: the evening notification's tap.
+            ACTION_OPEN_TOMORROW -> app.requestToday(tomorrow = true)
             // DAY-9: only opens a day; a date that doesn't parse is ignored.
             ACTION_OPEN_HISTORY -> intent.getStringExtra(EXTRA_DATE)
                 ?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
@@ -119,6 +121,9 @@ class MainActivity : ComponentActivity() {
 
         /** Today with the add form open (the Quick add shortcut). */
         const val ACTION_QUICK_ADD = "io.github.vlukyanets.lemonflow.action.OPEN_QUICK_ADD"
+
+        /** PLAN-14: the day screen on Tomorrow (the evening "plan tomorrow" notification). */
+        const val ACTION_OPEN_TOMORROW = "io.github.vlukyanets.lemonflow.action.OPEN_TOMORROW"
 
         /** DAY-9: the day summary's tap opens [EXTRA_DATE] ("2026-12-05") in History. */
         const val ACTION_OPEN_HISTORY = "io.github.vlukyanets.lemonflow.action.OPEN_HISTORY"

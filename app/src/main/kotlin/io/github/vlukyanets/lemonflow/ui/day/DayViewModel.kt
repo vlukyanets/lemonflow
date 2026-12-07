@@ -52,7 +52,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.collectIndexed
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
@@ -225,8 +225,16 @@ class DayViewModel(private val app: AppContainer) : ViewModel() {
     val messages: Flow<DayMessage> = messageChannel.receiveAsFlow()
 
     init {
-        // A tap on the sticky notification opens Today, also when Tomorrow was shown.
-        viewModelScope.launch { app.openTodayRequests.drop(1).collect { choice.value = DayChoice.TODAY } }
+        // A tap on the sticky notification opens Today, also when Tomorrow was shown; the evening
+        // "plan tomorrow" one (PLAN-14) opens Tomorrow, also when this screen is made for it.
+        viewModelScope.launch {
+            app.openTodayRequests.collectIndexed { index, request ->
+                when {
+                    request != 0L && app.tomorrowRequests.compareAndSet(request, 0L) -> choice.value = DayChoice.TOMORROW
+                    index > 0 -> choice.value = DayChoice.TODAY
+                }
+            }
+        }
     }
 
     /**

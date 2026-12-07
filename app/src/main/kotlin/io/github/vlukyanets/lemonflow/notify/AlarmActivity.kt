@@ -55,9 +55,10 @@ import java.util.Date
 
 /**
  * REM-7: the ringing alarm's screen, shown over the lock screen and turning the screen on. The
- * ringing is the notification's own; this screen only shows it and closes once that
- * notification is gone (stopped, snoozed, started, timed out). On a locked phone with App lock
- * on it shows only the time, not the item; Start and Done ask to unlock first.
+ * ringing is [AlarmService]'s (or the fallback notification's); this screen only shows it and
+ * closes once it stops (stopped, snoozed, started, timed out). On a locked phone with App lock
+ * on it shows only the time, not the item; Start and Done ask to unlock first. The settings'
+ * test alarm has Stop only.
  */
 class AlarmActivity : ComponentActivity() {
 
@@ -70,14 +71,14 @@ class AlarmActivity : ComponentActivity() {
         enableEdgeToEdge()
         shown = intent
         setContent {
-            val current = shown?.let(::reminderOf)
+            val current = shown?.let(Ring::of)
             if (current == null) {
                 LaunchedEffect(Unit) { finish() }
                 return@setContent
             }
             val settings by remember { appContainer().settings.observe().catch {} }.collectAsState(null)
             LemonFlowTheme(settings?.font ?: AppFont.SYSTEM) {
-                AlarmScreen(current, shown?.getStringExtra(EXTRA_TITLE).orEmpty(), settings?.appLock ?: true)
+                AlarmScreen(current, settings?.appLock ?: true)
             }
         }
     }
@@ -90,20 +91,17 @@ class AlarmActivity : ComponentActivity() {
     }
 
     @Composable
-    private fun AlarmScreen(reminder: Reminder, title: String, appLock: Boolean) {
+    private fun AlarmScreen(ring: Ring, appLock: Boolean) {
         val keyguard = remember { getSystemService(KeyguardManager::class.java) }
-        val notifications = remember { getSystemService(NotificationManager::class.java) }
         var locked by remember { mutableStateOf(keyguard.isKeyguardLocked) }
-        LaunchedEffect(reminder) {
+        LaunchedEffect(ring) {
             while (true) {
                 locked = keyguard.isKeyguardLocked
-                val ringing = notifications.activeNotifications.any {
-                    it.tag == reminder.item.key() && it.id == ReminderNotifier.ALARM_NOTIFICATION_ID
-                }
-                if (!ringing) finish()
+                if (!AlarmService.isRinging(this@AlarmActivity, ring.item)) finish()
                 delay(500)
             }
         }
+        val reminder = ring.reminder
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -118,32 +116,34 @@ class AlarmActivity : ComponentActivity() {
                 )
                 Spacer(Modifier.height(16.dp))
                 Text(
-                    DateFormat.getTimeFormat(this@AlarmActivity).format(Date.from(reminder.start)),
+                    DateFormat.getTimeFormat(this@AlarmActivity).format(Date.from(ring.start)),
                     style = MaterialTheme.typography.displayLarge,
                 )
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    if (locked && appLock) stringResource(R.string.alarm_public_title) else title,
+                    if (locked && appLock && reminder != null) stringResource(R.string.alarm_public_title) else ring.title,
                     style = MaterialTheme.typography.headlineSmall,
                     textAlign = TextAlign.Center,
                 )
                 Spacer(Modifier.height(48.dp))
                 Button(
-                    onClick = { send(StickyReceiver.stopAlarm(this@AlarmActivity, reminder.item)) },
+                    onClick = { send(StickyReceiver.stopAlarm(this@AlarmActivity, ring.item)) },
                     modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
                 ) { Text(stringResource(R.string.alarm_stop), style = MaterialTheme.typography.titleMedium) }
-                Spacer(Modifier.height(12.dp))
-                OutlinedButton(
-                    onClick = { send(StickyReceiver.snooze(this@AlarmActivity, reminder)) },
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-                ) {
-                    Text(stringResource(R.string.alarm_snooze, minutesText(this@AlarmActivity, Reminders.SNOOZE.toMinutes())))
+                if (reminder != null) {
+                    Spacer(Modifier.height(12.dp))
+                    OutlinedButton(
+                        onClick = { send(StickyReceiver.snooze(this@AlarmActivity, reminder)) },
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+                    ) {
+                        Text(stringResource(R.string.alarm_snooze, minutesText(this@AlarmActivity, Reminders.SNOOZE.toMinutes())))
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    TextButton(
+                        onClick = { act(reminder, keyguard) },
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    ) { Text(stringResource(if (reminder.kind == ReminderKind.CHECK) R.string.done else R.string.start)) }
                 }
-                Spacer(Modifier.height(12.dp))
-                TextButton(
-                    onClick = { act(reminder, keyguard) },
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                ) { Text(stringResource(if (reminder.kind == ReminderKind.CHECK) R.string.done else R.string.start)) }
             }
         }
     }
@@ -165,23 +165,7 @@ class AlarmActivity : ComponentActivity() {
     }
 
     companion object {
-        private const val EXTRA_ITEM = "item"
-        private const val EXTRA_START = "start"
-        private const val EXTRA_KIND = "kind"
-        private const val EXTRA_TITLE = "title"
-
-        fun intent(context: Context, reminder: Reminder, title: String): Intent = Intent(context, AlarmActivity::class.java)
-            .putExtra(EXTRA_ITEM, reminder.item.key())
-            .putExtra(EXTRA_START, reminder.start.toEpochMilli())
-            .putExtra(EXTRA_KIND, reminder.kind.name)
-            .putExtra(EXTRA_TITLE, title)
+        internal fun intent(context: Context, ring: Ring): Intent = ring.into(Intent(context, AlarmActivity::class.java))
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_USER_ACTION)
-
-        private fun reminderOf(intent: Intent): Reminder? {
-            val item = intent.getStringExtra(EXTRA_ITEM)?.let(::plannedItemId) ?: return null
-            val start = Instant.ofEpochMilli(intent.getLongExtra(EXTRA_START, 0))
-            val kind = intent.getStringExtra(EXTRA_KIND)?.let { runCatching { ReminderKind.valueOf(it) }.getOrNull() } ?: ReminderKind.FOCUS
-            return Reminder(item, start, start, kind, alarm = true)
-        }
     }
 }

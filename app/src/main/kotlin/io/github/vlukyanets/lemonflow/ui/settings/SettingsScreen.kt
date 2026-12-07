@@ -1,8 +1,13 @@
 package io.github.vlukyanets.lemonflow.ui.settings
 
+import android.app.Activity
 import android.app.LocaleManager
 import android.content.Intent
+import android.media.RingtoneManager
+import android.net.Uri
 import android.os.LocaleList
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import java.util.Locale
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -251,9 +256,18 @@ fun SettingsScreen(onOpenAbout: () -> Unit, onOpenAttachments: () -> Unit, tabs:
                 }
                 Spacer(Modifier.height(8.dp))
             }
+            // REM-7: how alarms sound, whether reminders are on or not.
+            AlarmSoundSettings(s, vm) { container.reminders.testAlarm(s) }
             // DAY-9.
             SwitchRow(stringResource(R.string.day_summary_setting), stringResource(R.string.day_summary_setting_hint), s.daySummary) { on ->
                 vm.update { it.copy(daySummary = on) }
+            }
+            // PLAN-14.
+            SwitchRow(stringResource(R.string.plan_nudge_setting), stringResource(R.string.plan_nudge_setting_hint), s.planNudgeTime != null) { on ->
+                vm.update { it.copy(planNudgeTime = if (on) it.planNudgeTime ?: Settings.DEFAULT_PLAN_NUDGE else null) }
+            }
+            s.planNudgeTime?.let { time ->
+                SettingRow(stringResource(R.string.plan_nudge_time), timeText(time), null) { picking = "nudge" }
             }
 
             GroupHeader(stringResource(R.string.settings_group_appearance))
@@ -376,6 +390,9 @@ fun SettingsScreen(onOpenAbout: () -> Unit, onOpenAttachments: () -> Unit, tabs:
             }
             "close" -> TimePickerDialog(stringResource(R.string.close_time), s.closeTime, onDismiss = { picking = null }) { time ->
                 vm.update { it.copy(closeTime = time) }; picking = null
+            }
+            "nudge" -> TimePickerDialog(stringResource(R.string.plan_nudge_time), s.planNudgeTime ?: Settings.DEFAULT_PLAN_NUDGE, onDismiss = { picking = null }) { time ->
+                vm.update { it.copy(planNudgeTime = time) }; picking = null
             }
             "language" -> LanguageDialog(language, onDismiss = { picking = null }) { tag ->
                 picking = null
@@ -523,6 +540,53 @@ private fun LanguageDialog(selected: String, onDismiss: () -> Unit, onSelect: (S
         confirmButton = {},
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
+}
+
+/**
+ * REM-7: the alarm's sound (the system's ringtone picker; the phone's default alarm sound
+ * unless another is picked), how long it takes to reach full volume, and a test ring.
+ */
+@Composable
+private fun AlarmSoundSettings(s: Settings, vm: SettingsViewModel, onTest: () -> Unit) {
+    val context = LocalContext.current
+    val default = android.provider.Settings.System.DEFAULT_ALARM_ALERT_URI
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode != Activity.RESULT_OK) return@rememberLauncherForActivityResult
+        val uri = result.data?.getParcelableExtra(RingtoneManager.EXTRA_RINGTONE_PICKED_URI, Uri::class.java)
+        vm.update { it.copy(alarmSound = uri?.takeIf { picked -> picked != default }?.toString()) }
+    }
+    val pickerTitle = stringResource(R.string.alarm_sound)
+    // A sound picked once and deleted since plays the default; its name says so too.
+    val soundName = remember(s.alarmSound) {
+        s.alarmSound?.let { runCatching { RingtoneManager.getRingtone(context, it.toUri())?.getTitle(context) }.getOrNull() }
+    } ?: stringResource(R.string.alarm_sound_default)
+    SettingRow(pickerTitle, soundName, stringResource(R.string.alarm_sound_hint)) {
+        picker.launch(
+            Intent(RingtoneManager.ACTION_RINGTONE_PICKER)
+                .putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_ALARM)
+                .putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, pickerTitle)
+                .putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true)
+                .putExtra(RingtoneManager.EXTRA_RINGTONE_DEFAULT_URI, default)
+                .putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false)
+                .putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, s.alarmSound?.toUri() ?: default),
+        )
+    }
+    Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+        Text(stringResource(R.string.alarm_ramp), style = settingTitle)
+        Choice(Settings.ALARM_RAMPS, s.alarmRampSeconds, { seconds ->
+            when {
+                seconds == 0 -> stringResource(R.string.alarm_ramp_off)
+                seconds % 60 == 0 -> minutesText(seconds / 60L)
+                else -> stringResource(R.string.alarm_ramp_seconds, seconds)
+            }
+        }) { seconds -> vm.update { it.copy(alarmRampSeconds = seconds) } }
+        Text(
+            stringResource(R.string.alarm_ramp_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+    TextButton(onClick = onTest, modifier = Modifier.padding(horizontal = 8.dp)) { Text(stringResource(R.string.alarm_test)) }
 }
 
 /** One of a few options as connected buttons, with room above and below. */

@@ -36,8 +36,20 @@ data class Settings(
     val appLockTimeoutSeconds: Int = LOCK_TIMEOUTS.first(),
     val attachmentStorage: AttachmentStorage = AttachmentStorage.ASK,
     val catalogFilter: CatalogFilter = CatalogFilter.ACTIVE,
+    /** REM-7: a ringtone URI; null for the phone's default alarm sound. */
+    val alarmSound: String? = null,
+    /** REM-7: one of [ALARM_RAMPS]; 0 is full volume at once. */
+    val alarmRampSeconds: Int = 0,
+    /** PLAN-14: when the evening "plan tomorrow" notification comes; null when off. */
+    val planNudgeTime: LocalTime? = null,
 ) {
     companion object {
+        /** REM-7: how long an alarm takes to reach full volume, in seconds; the first is the default. */
+        val ALARM_RAMPS = listOf(0, 30, 60, 120)
+
+        /** PLAN-14: the time offered when the evening notification is switched on. */
+        val DEFAULT_PLAN_NUDGE: LocalTime = LocalTime.of(21, 0)
+
         /**
          * Spec, App lock: how long the app may be out of sight before it locks again, in seconds;
          * the first is the default. Nothing shorter: the file picker (backup, attachments) takes
@@ -89,6 +101,9 @@ class SettingsRepository(private val db: suspend () -> LemonFlowDatabase) {
                 appLockTimeoutSeconds = settings.appLockTimeoutSeconds.takeIf { it in Settings.LOCK_TIMEOUTS } ?: Settings.LOCK_TIMEOUTS.first(),
                 attachmentStorage = settings.attachmentStorage,
                 catalogFilter = settings.catalogFilter,
+                alarmSound = settings.alarmSound,
+                alarmRampSeconds = settings.alarmRampSeconds.takeIf { it in Settings.ALARM_RAMPS } ?: Settings.ALARM_RAMPS.first(),
+                planNudgeTime = settings.planNudgeTime?.toString(),
             ),
         )
     }
@@ -111,5 +126,8 @@ class SettingsRepository(private val db: suspend () -> LemonFlowDatabase) {
         appLockTimeoutSeconds = appLockTimeoutSeconds,
         attachmentStorage = attachmentStorage,
         catalogFilter = catalogFilter,
+        alarmSound = alarmSound,
+        alarmRampSeconds = alarmRampSeconds,
+        planNudgeTime = planNudgeTime?.let(LocalTime::parse),
     )
 }

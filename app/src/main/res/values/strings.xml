@@ -198,6 +198,34 @@
     <string name="alarm_stop">Stop</string>
     <!-- %1$s is a duration, "5 min". -->
     <string name="alarm_snooze">Snooze %1$s</string>
+    <!-- REM-7: the channel the alarm rings through when the app can't play its own sound. -->
+    <string name="channel_alarms_fallback">Alarms (backup sound)</string>
+    <string name="channel_alarms_fallback_description">When the app can\'t play the chosen alarm sound, the alarm rings with this channel\'s sound.</string>
+    <!-- Settings: how alarms sound. -->
+    <string name="alarm_sound">Alarm sound</string>
+    <string name="alarm_sound_default">Default alarm sound</string>
+    <string name="alarm_sound_hint">For items with an alarm. Plays at the alarm volume.</string>
+    <string name="alarm_ramp">Rising volume</string>
+    <!-- Rising volume options: at full volume at once, or over N seconds. -->
+    <string name="alarm_ramp_off">At once</string>
+    <string name="alarm_ramp_seconds">%1$d s</string>
+    <string name="alarm_ramp_hint">How long the alarm takes to go from quiet to full volume.</string>
+    <string name="alarm_test">Test the alarm</string>
+    <!-- The test alarm's notification. -->
+    <string name="alarm_test_title">Alarm test</string>
+    <string name="alarm_test_text">Tap Stop to end the test.</string>
+    <!-- PLAN-14: the evening "plan tomorrow" notification and its setting. -->
+    <string name="channel_plan_nudge">Plan for tomorrow</string>
+    <string name="channel_plan_nudge_description">In the evening, when tomorrow\'s plan lacks items suggested for it.</string>
+    <string name="plan_nudge_title">Not planned for tomorrow</string>
+    <!-- %1$s: one or two item titles, "Wake up, Gym"; %2$d: how many more. -->
+    <string name="plan_nudge_more">%1$s and %2$d more</string>
+    <!-- Shown on a locked phone in place of the titles. -->
+    <string name="plan_nudge_public_title">Time to plan tomorrow</string>
+    <string name="plan_nudge_add_all">Add all</string>
+    <string name="plan_nudge_setting">Reminder to plan tomorrow</string>
+    <string name="plan_nudge_setting_hint">At the set time, if items suggested for tomorrow are not on its plan yet: their names and an Add all button.</string>
+    <string name="plan_nudge_time">Reminder time</string>
     <string name="reminder_title">%1$s at %2$s</string>
     <string name="reminder_in">Starts in %1$s</string>
     <string name="reminder_now">Starts now</string>
