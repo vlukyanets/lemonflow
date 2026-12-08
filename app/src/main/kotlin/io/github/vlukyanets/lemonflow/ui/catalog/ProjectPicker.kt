@@ -128,7 +128,7 @@ internal fun ProjectTreeDialog(
                                 row.name,
                                 { folded = if (row.key in folded) folded - row.key else folded + row.key },
                                 // A folded branch's chevron points right, as in the catalog.
-                                iconModifier = Modifier.semantics { stateDescription = expandedText }.rotate(if (row.key in folded) -90f else 0f),
+                                modifier = Modifier.semantics { stateDescription = expandedText }.rotate(if (row.key in folded) -90f else 0f),
                             )
                         } else {
                             Spacer(Modifier.width(48.dp))

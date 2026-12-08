@@ -183,9 +183,9 @@ fun <T> ChoiceRow(
 }
 
 @Composable
-fun IconAction(@DrawableRes icon: Int, description: String, onClick: () -> Unit, enabled: Boolean = true, iconModifier: Modifier = Modifier) {
-    IconButton(onClick = onClick, enabled = enabled) {
-        Icon(painterResource(icon), contentDescription = description, modifier = iconModifier)
+fun IconAction(@DrawableRes icon: Int, description: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    IconButton(onClick = onClick, modifier = modifier, enabled = enabled) {
+        Icon(painterResource(icon), contentDescription = description)
     }
 }
 

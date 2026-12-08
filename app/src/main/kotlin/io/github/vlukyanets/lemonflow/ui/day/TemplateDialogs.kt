@@ -172,7 +172,7 @@ private fun TemplateItemRow(item: TemplateItemWithTitle, onUp: (() -> Unit)?, on
                 Text(details.joinDetails(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        IconAction(R.drawable.ic_expand_more, stringResource(R.string.move_up_named, item.title), { onUp?.invoke() }, enabled = onUp != null, iconModifier = Modifier.rotate(180f))
+        IconAction(R.drawable.ic_expand_more, stringResource(R.string.move_up_named, item.title), { onUp?.invoke() }, modifier = Modifier.rotate(180f), enabled = onUp != null)
         IconAction(R.drawable.ic_expand_more, stringResource(R.string.move_down_named, item.title), { onDown?.invoke() }, enabled = onDown != null)
         IconAction(R.drawable.ic_close, stringResource(R.string.template_remove_named, item.title), onRemove)
     }
