@@ -23,12 +23,29 @@ comments (`TRK-6`, `DAY-4`, ...) refer to it. Never copy the spec into the repo.
 | --- | --- |
 | Domain tests | `./gradlew :domain:test` |
 | One test class | `./gradlew :domain:test --tests 'io.github.vlukyanets.lemonflow.domain.schedule.ScheduleEngineTest'` |
-| Debug APKs, one per ABI | `./gradlew :app:assembleDebug` |
-| Release APKs (R8, unsigned) | `./gradlew :app:assembleRelease` - R8 errors show only at runtime: try a release build on a device after adding a dependency that uses reflection or JNI |
+| Debug APKs, one per ABI - a separate app, "LemonFlow Debug" (`io.github.vlukyanets.lemonflow.debug`), with its own data | `./gradlew :app:assembleDebug` |
+| Release APKs (R8; signed only where the owner's `LEMONFLOW_KEYSTORE*` Gradle properties are set, else unsigned) | `./gradlew :app:assembleRelease` - R8 errors show only at runtime: try a release build on a device after adding a dependency that uses reflection or JNI |
 | **Full check** | `./gradlew :domain:test :app:assembleDebug :app:lintDebug` |
 | Device tests (DB, Keystore, repositories) | `./gradlew :app:connectedDebugAndroidTest` - only on an emulator (none is set up now; ask before creating one), never on the owner's phone: it uninstalls the app afterwards and wipes its data |
 
-A task isn't finished until the full check passes.
+A task isn't finished until the full check passes. CI (`.github/workflows/ci.yml`) runs it on
+every push to `master` and every pull request; actions there are pinned to a commit SHA.
+
+## Releases
+
+Built and signed on the owner's machine only - the key is never given to CI or committed. A
+release is published to GitHub Releases (phones get it by hand or through Obtainium), only when
+the owner asks:
+
+1. Raise `versionCode` (never reused) and `versionName` in `app/build.gradle.kts`.
+2. Full check, then `./gradlew :app:assembleRelease`.
+3. `apksigner verify --print-certs app/build/outputs/apk/release/app-arm64-v8a-release.apk`: the
+   certificate SHA-256 must be `36d29a90191d3d5c22d315ae08a6d292b5d9de052e674c88848829aefb485f56`
+   (the key registered in the Android Developer Console). Anything else: stop.
+4. Commit, tag `v<versionName>`, push both; wait for CI to pass.
+5. `gh release create v<versionName> app/build/outputs/apk/release/app-arm64-v8a-release.apk
+   --title "LemonFlow <versionName>" --notes "..."` - the arm64 APK only (x86_64 is for
+   emulators).
 
 ## Rules
 
